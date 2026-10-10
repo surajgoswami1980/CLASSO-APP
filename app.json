@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "School ERP",
+    "slug": "school-erp-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "schoolerp",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#2563EB"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.quilo.schoolerp"
+    },
+    "android": {
+      "package": "com.quilo.schoolerp",
+      "adaptiveIcon": {
+        "backgroundColor": "#2563EB"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-notifications"
+    ],
+    "extra": {
+      "apiUrl": "http://10.61.28.21:7002"
+    }
+  }
+}

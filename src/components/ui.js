@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
+import { apiBaseUrl } from '../config';
 
 export function Loading({ label = 'Loading...' }) {
   return (
@@ -12,11 +13,32 @@ export function Loading({ label = 'Loading...' }) {
   );
 }
 
-export function ErrorState({ message = 'Something went wrong', onRetry }) {
+// Turn an axios/network error into a human-readable, diagnosable message so a
+// connectivity problem (phone can't reach the API) is obvious instead of a
+// generic "something went wrong".
+export function describeError(error, fallback = 'Something went wrong') {
+  if (!error) return fallback;
+  // No response at all → the request never reached the server.
+  if (error.code === 'ECONNABORTED') return 'Request timed out. Check your connection to the server.';
+  if (error.message === 'Network Error' || !error.response) {
+    return `Cannot reach the server at ${apiBaseUrl}. Make sure your phone and the server are on the same network.`;
+  }
+  const status = error.response?.status;
+  const serverMsg = error.response?.data?.message;
+  if (serverMsg) return Array.isArray(serverMsg) ? serverMsg.join(', ') : String(serverMsg);
+  if (status === 401) return 'Your session expired. Please log in again.';
+  if (status === 403) return "You don't have access to this.";
+  if (status === 404) return 'Not found.';
+  if (status >= 500) return 'The server had a problem. Please try again.';
+  return fallback;
+}
+
+export function ErrorState({ message, error, onRetry }) {
+  const text = message || describeError(error);
   return (
     <View style={[styles.center, { padding: 24 }]}>
       <Ionicons name="alert-circle-outline" size={40} color={colors.red} />
-      <Text style={[styles.muted, { color: colors.red, marginTop: 8 }]}>{message}</Text>
+      <Text style={[styles.muted, { color: colors.red, marginTop: 8, textAlign: 'center' }]}>{text}</Text>
       {onRetry ? (
         <TouchableOpacity style={styles.retryBtn} onPress={onRetry}>
           <Text style={styles.retryText}>Retry</Text>

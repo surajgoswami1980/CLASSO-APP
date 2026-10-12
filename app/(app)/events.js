@@ -58,7 +58,7 @@ export default function Events() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScreenHeader title="Events" />
-      {isLoading ? <Loading /> : error ? <ErrorState onRetry={refetch} message="Failed to load events" /> : (
+      {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={refetch} /> : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}>
           {events.length === 0 ? (
             <EmptyState icon="calendar-outline" title="No upcoming events" subtitle="Check back soon!" />

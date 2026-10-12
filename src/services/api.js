@@ -1,17 +1,14 @@
 import axios from 'axios';
-import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { store } from '../store/store';
 import { logout } from '../store/slices/authSlice';
+import { apiBaseUrl } from '../config';
 
-// On Android emulator, localhost of the host machine is 10.0.2.2.
-// Override via app.json > expo.extra.apiUrl or EXPO_PUBLIC_API_URL.
-const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  Constants.expoConfig?.extra?.apiUrl ||
-  'http://10.0.2.2:7002';
+const API_URL = apiBaseUrl;
 
-export const apiBaseUrl = API_URL;
+// Re-export so existing imports (`import { apiBaseUrl } from '../services/api'`)
+// keep working; the value originates in the dependency-free config module.
+export { apiBaseUrl };
 
 const api = axios.create({
   baseURL: API_URL,

@@ -39,7 +39,7 @@ export default function Library() {
       </View>
 
       {tab === 'my' ? (
-        my.isLoading ? <Loading /> : my.error ? <ErrorState onRetry={my.refetch} message="Failed to load your books" /> : (
+        my.isLoading ? <Loading /> : my.error ? <ErrorState error={my.error} onRetry={my.refetch} /> : (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
             <View style={styles.summaryRow}>
               <SummaryBox value={summary.total_issued ?? 0} label="Issued" color={colors.primary} />

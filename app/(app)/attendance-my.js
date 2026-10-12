@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import { useSelector } from 'react-redux';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval, getDay,
@@ -15,14 +16,20 @@ import { colors, radius } from '../../src/theme';
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function MyAttendance() {
+  const { user } = useSelector((s) => s.auth);
+  const isTeacher = user?.role === 'teacher' || user?.role === 'incharge';
   const [month, setMonth] = useState(new Date());
   const m = format(month, 'M');
   const y = format(month, 'yyyy');
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['attendance-monthly', m, y],
+    queryKey: ['attendance-monthly', isTeacher ? 'staff' : 'student', m, y],
     queryFn: async () => {
-      const res = await api.get(`/attendance/student/monthly?month=${m}&year=${y}`);
+      // Teachers see their own staff attendance; students see student attendance.
+      const endpoint = isTeacher
+        ? `/attendance/staff/my-monthly?month=${m}&year=${y}`
+        : `/attendance/student/monthly?month=${m}&year=${y}`;
+      const res = await api.get(endpoint);
       return res.data?.data || res.data;
     },
   });
@@ -49,7 +56,7 @@ export default function MyAttendance() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScreenHeader title="My Attendance" />
-      {isLoading ? <Loading /> : error ? <ErrorState onRetry={refetch} /> : (
+      {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={refetch} /> : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
           <Card>
             <View style={styles.statsRow}>

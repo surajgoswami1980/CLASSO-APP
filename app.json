@@ -34,7 +34,7 @@
       "expo-notifications"
     ],
     "extra": {
-      "apiUrl": "http://10.61.28.21:7002"
+      "apiUrl": null
     }
   }
 }

@@ -4,10 +4,10 @@ import { useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/theme';
 
-// Student/parent get a bottom tab bar (Home, Timetable, Attendance, Library,
-// Alerts, Profile). Teachers get Home + Alerts + Profile. All other module
-// screens are plain routes inside this group, pushed via router.push and
-// hidden from the tab bar (href: null).
+// Students: Home · Timetable · Attendance · Store · Alerts · Profile
+// Teachers: Home · Attendance · Events · Alerts · Profile
+// Every screen in this group is declared exactly once; `href` toggles whether
+// it appears in the tab bar for the current role (null = hidden, pushed route).
 export default function AppLayout() {
   const router = useRouter();
   const { hydrated, isAuthenticated, user } = useSelector((s) => s.auth);
@@ -19,17 +19,16 @@ export default function AppLayout() {
   const role = user?.role;
   const isTeacher = role === 'teacher' || role === 'incharge';
 
-  const tab = (name, title, icon) => (
+  const screen = (name, title, icon, visible, href) => (
     <Tabs.Screen
       name={name}
       options={{
         title,
+        href: visible ? (href || `/(app)/${name}`) : null,
         tabBarIcon: ({ color, size }) => <Ionicons name={icon} size={size} color={color} />,
       }}
     />
   );
-
-  const hidden = (name) => <Tabs.Screen name={name} options={{ href: null }} />;
 
   return (
     <Tabs
@@ -41,44 +40,27 @@ export default function AppLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
       }}
     >
-      {/* Student home */}
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Home',
-          href: isTeacher ? null : '/(app)/dashboard',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,
-        }}
-      />
-      {/* Teacher home */}
-      <Tabs.Screen
-        name="teacher"
-        options={{
-          title: 'Home',
-          href: isTeacher ? '/(app)/teacher' : null,
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,
-        }}
-      />
+      {/* Home — student vs teacher dashboard */}
+      {screen('dashboard', 'Home', 'home-outline', !isTeacher)}
+      {screen('teacher', 'Home', 'home-outline', isTeacher)}
 
-      {!isTeacher && tab('timetable', 'Timetable', 'calendar-outline')}
-      {!isTeacher && tab('attendance-my', 'Attendance', 'checkmark-done-outline')}
-      {!isTeacher && tab('library', 'Library', 'book-outline')}
+      {/* Shared/role tabs */}
+      {screen('attendance-my', 'Attendance', 'checkmark-done-outline', true)}
+      {screen('timetable', 'Timetable', 'calendar-outline', !isTeacher)}
+      {screen('store', 'Store', 'bag-outline', !isTeacher)}
+      {screen('events', 'Events', 'ticket-outline', isTeacher)}
+      {screen('notifications', 'Alerts', 'notifications-outline', true)}
+      {screen('profile', 'Profile', 'person-circle-outline', true)}
 
-      {tab('notifications', 'Alerts', 'notifications-outline')}
-      {tab('profile', 'Profile', 'person-circle-outline')}
-
-      {/* Hidden routes (pushed from dashboards) */}
-      {isTeacher && hidden('timetable')}
-      {isTeacher && hidden('attendance-my')}
-      {isTeacher && hidden('library')}
-      {hidden('fees')}
-      {hidden('transport')}
-      {hidden('events')}
-      {hidden('assignments')}
-      {hidden('classes')}
-      {hidden('attendance-mark')}
-      {hidden('exam-marks')}
-      {hidden('exam-results')}
+      {/* Hidden (pushed from dashboards) */}
+      {screen('library', 'Library', 'book-outline', false)}
+      {screen('fees', 'Fees', 'card-outline', false)}
+      {screen('transport', 'Transport', 'bus-outline', false)}
+      {screen('assignments', 'Assignments', 'document-text-outline', false)}
+      {screen('classes', 'Classes', 'easel-outline', false)}
+      {screen('attendance-mark', 'Mark', 'create-outline', false)}
+      {screen('exam-marks', 'Marks', 'school-outline', false)}
+      {screen('exam-results', 'Results', 'ribbon-outline', false)}
     </Tabs>
   );
 }

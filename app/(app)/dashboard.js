@@ -20,6 +20,7 @@ const QUICK = [
   { href: '/(app)/fees', label: 'Fees', icon: 'card-outline', color: '#D97706', bg: '#FEF3C7' },
   { href: '/(app)/library', label: 'Library', icon: 'book-outline', color: '#0D9488', bg: '#CCFBF1' },
   { href: '/(app)/transport', label: 'Transport', icon: 'bus-outline', color: '#0891B2', bg: '#CFFAFE' },
+  { href: '/(app)/store', label: 'Store', icon: 'bag-outline', color: '#E11D48', bg: '#FFE4E6' },
   { href: '/(app)/events', label: 'Events', icon: 'ticket-outline', color: '#DB2777', bg: '#FCE7F3' },
 ];
 
@@ -61,9 +62,6 @@ export default function StudentDashboard() {
         contentContainerStyle={{ padding: 16, gap: 16 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
       >
-        {/* Banner carousel + popup */}
-        <BannerSlider />
-
         {/* Welcome card */}
         <View style={styles.welcome}>
           <View style={{ flex: 1 }}>
@@ -110,12 +108,15 @@ export default function StudentDashboard() {
           </View>
         </Card>
 
+        {/* Banner carousel + popup — shown after intro & attendance */}
+        <BannerSlider />
+
         {/* Quick access */}
         <View>
           <Text style={styles.sectionLabel}>Quick Access</Text>
           <View style={styles.grid}>
             {QUICK.map((q) => (
-              <TouchableOpacity key={q.href} style={styles.gridItem} onPress={() => router.push(q.href)}>
+              <TouchableOpacity key={q.label} style={styles.gridItem} onPress={() => router.push(q.href)}>
                 <View style={[styles.gridIcon, { backgroundColor: q.bg }]}>
                   <Ionicons name={q.icon} size={22} color={q.color} />
                 </View>

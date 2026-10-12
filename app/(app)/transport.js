@@ -21,7 +21,7 @@ export default function Transport() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScreenHeader title="Transport" />
-      {isLoading ? <Loading /> : error ? <ErrorState onRetry={refetch} message="Failed to load transport info" /> : (
+      {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={refetch} /> : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
           {isTeacher ? (
             Array.isArray(data) && data.length > 0 ? data.map((r) => (

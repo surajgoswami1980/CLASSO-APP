@@ -28,7 +28,7 @@ export default function Classes() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScreenHeader title="My Classes" />
-      {isLoading ? <Loading /> : error ? <ErrorState onRetry={refetch} message="Failed to load your classes" /> : (
+      {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={refetch} /> : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Card style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

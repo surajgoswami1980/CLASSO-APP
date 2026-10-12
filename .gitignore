@@ -1,7 +1,23 @@
 node_modules/
 .expo/
 dist/
+dist-check/
 web-build/
+
+# native build output
+android/
+ios/
+
+# logs
 *.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS / editor
 .DS_Store
+Thumbs.db
+
+# env
 .env
+.env*.local

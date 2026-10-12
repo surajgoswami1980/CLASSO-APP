@@ -49,7 +49,7 @@ export default function Timetable() {
         </ScrollView>
       </View>
 
-      {isLoading ? <Loading /> : error ? <ErrorState onRetry={refetch} message="Couldn't load timetable" /> : (
+      {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={refetch} /> : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
           <Text style={styles.dayHeading}>{selectedName} · {periods.length} {periods.length === 1 ? 'period' : 'periods'}</Text>
           {periods.length === 0 ? (

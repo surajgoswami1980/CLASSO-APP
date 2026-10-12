@@ -31,7 +31,7 @@ export default function Notifications() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScreenHeader title="Notifications" showBack={false} showBell={false} />
-      {isLoading ? <Loading /> : error ? <ErrorState onRetry={refetch} /> : (
+      {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={refetch} /> : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}>
           <View style={styles.head}>
             <Text style={styles.headTitle}>All Notifications</Text>

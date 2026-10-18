@@ -1,0 +1,86 @@
+import React from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useSelector } from 'react-redux';
+import { useQuery } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
+import api from '../../src/services/api';
+import { AdminHeader, StatCard } from '../../src/components/admin-ui';
+import { Loading } from '../../src/components/ui';
+import { colors, radius } from '../../src/theme';
+
+const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+
+export default function AdminDashboard() {
+  const router = useRouter();
+  const { user, school } = useSelector((s) => s.auth);
+
+  const pendingQ = useQuery({
+    queryKey: ['admin-pending-summary'],
+    queryFn: async () => (await api.get('/fee/category/pending/by-class')).data?.data || [],
+  });
+  const ordersQ = useQuery({
+    queryKey: ['admin-orders', 'purchased'],
+    queryFn: async () => (await api.get('/store/admin/orders?status=purchased')).data?.data || [],
+  });
+
+  const pending = pendingQ.data || [];
+  const totalPending = pending.reduce((s, c) => s + Number(c.pending_amount || 0), 0);
+  const studentsWithDues = pending.reduce((s, c) => s + Number(c.students_with_dues || 0), 0);
+  const toCollect = (ordersQ.data || []).length;
+
+  const loading = pendingQ.isLoading || ordersQ.isLoading;
+
+  const links = [
+    { label: 'Pending Fees', icon: 'cash-outline', color: '#D97706', bg: '#FEF3C7', to: '/(admin)/fees' },
+    { label: 'Students', icon: 'people-outline', color: '#2563EB', bg: '#DBEAFE', to: '/(admin)/students' },
+    { label: 'Store Orders', icon: 'bag-handle-outline', color: '#E11D48', bg: '#FFE4E6', to: '/(admin)/store-orders' },
+    { label: 'Profile', icon: 'person-circle-outline', color: '#7C3AED', bg: '#F3E8FF', to: '/(admin)/profile' },
+  ];
+
+  const refetch = () => { pendingQ.refetch(); ordersQ.refetch(); };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <AdminHeader title={school?.name || 'Admin'} subtitle={`Welcome, ${user?.name || 'Admin'}`} />
+      {loading ? <Loading /> : (
+        <ScrollView
+          contentContainerStyle={{ padding: 16, gap: 16 }}
+          refreshControl={<RefreshControl refreshing={pendingQ.isRefetching || ordersQ.isRefetching} onRefresh={refetch} />}
+        >
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <StatCard label="Pending Fees" value={money(totalPending)} accent={colors.amber} />
+            <StatCard label="Students w/ Dues" value={String(studentsWithDues)} accent={colors.primary} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <StatCard label="Orders to Collect" value={String(toCollect)} accent={colors.red} />
+            <StatCard label="Classes w/ Dues" value={String(pending.length)} accent={colors.purple} />
+          </View>
+
+          <Text style={styles.sectionLabel}>Quick Access</Text>
+          <View style={styles.grid}>
+            {links.map((l) => (
+              <TouchableOpacity key={l.label} style={styles.gridItem} onPress={() => router.push(l.to)}>
+                <View style={[styles.gridIcon, { backgroundColor: l.bg }]}>
+                  <Ionicons name={l.icon} size={22} color={l.color} />
+                </View>
+                <Text style={styles.gridLabel}>{l.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: colors.text, marginTop: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  gridItem: {
+    width: '47%', backgroundColor: '#fff', borderRadius: radius.lg, padding: 16,
+    borderWidth: 1, borderColor: colors.borderLight, alignItems: 'flex-start', gap: 10,
+  },
+  gridIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  gridLabel: { fontSize: 14, fontWeight: '600', color: colors.text },
+});

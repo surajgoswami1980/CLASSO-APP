@@ -10,7 +10,30 @@ import { colors } from '../theme';
 export default function RazorpayCheckout({ visible, order, schoolName, description, onSuccess, onClose }) {
   if (!order) return null;
 
-  const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+  const isCashfree = order.provider === 'cashfree';
+
+  // ─── Cashfree checkout (JS SDK, drop-in) ───
+  const cashfreeHtml = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;background:#f3f4f6;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif">
+<p style="color:#6b7280">Opening secure payment…</p>
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+<script>
+  function post(obj){ window.ReactNativeWebView.postMessage(JSON.stringify(obj)); }
+  try {
+    var cashfree = Cashfree({ mode: ${JSON.stringify(order.cashfree_env === 'PROD' ? 'production' : 'sandbox')} });
+    cashfree.checkout({
+      paymentSessionId: ${JSON.stringify(order.payment_session_id || '')},
+      redirectTarget: '_self'
+    }).then(function (result) {
+      if (result && result.error) { post({ type: 'failed', error: result.error }); }
+      else { post({ type: 'success', response: { cashfree_order_id: ${JSON.stringify(order.order_id || '')} } }); }
+    });
+  } catch (e) { post({ type: 'error', message: String(e) }); }
+</script>
+</body></html>`;
+
+  // ─── Razorpay checkout ───
+  const razorpayHtml = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;background:#f3f4f6;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif">
 <p style="color:#6b7280">Opening secure payment…</p>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -35,6 +58,9 @@ export default function RazorpayCheckout({ visible, order, schoolName, descripti
   } catch (e) { post({ type: 'error', message: String(e) }); }
 </script>
 </body></html>`;
+
+  const html = isCashfree ? cashfreeHtml : razorpayHtml;
+  const baseUrl = isCashfree ? 'https://sdk.cashfree.com' : 'https://checkout.razorpay.com';
 
   const handleMessage = (e) => {
     try {
@@ -87,7 +113,7 @@ export default function RazorpayCheckout({ visible, order, schoolName, descripti
       <WebView
         ref={webRef}
         originWhitelist={['*']}
-        source={{ html, baseUrl: 'https://checkout.razorpay.com' }}
+        source={{ html, baseUrl }}
         onMessage={handleMessage}
         javaScriptEnabled
         domStorageEnabled

@@ -30,12 +30,38 @@ export default function Login() {
   const [otp, setOtp] = useState('');
 
   const [form, setForm] = useState({ school_code: '', identifier: '', password: '' });
+  const [superMode, setSuperMode] = useState(false); // platform super-admin login
 
   const routeByRole = (user) => {
     // Register this device for push (fire-and-forget; never blocks login).
     registerPushToken();
-    if (user.role === 'teacher' || user.role === 'incharge') router.replace('/(app)/teacher');
-    else router.replace('/(app)/dashboard');
+    const r = user.role;
+    if (r === 'school_admin' || r === 'school-admin' || r === 'sub_admin' || r === 'super-admin' || r === 'super_admin') {
+      router.replace('/(admin)/dashboard');
+    } else if (r === 'teacher' || r === 'incharge') {
+      router.replace('/(app)/teacher');
+    } else {
+      router.replace('/(app)/dashboard');
+    }
+  };
+
+  const superAdminLogin = async () => {
+    if (!form.identifier || !form.password) return Toast.show({ type: 'error', text1: 'Enter email & password' });
+    setLoading(true);
+    try {
+      // admin-login accepts school_admin / sub_admin (and super_admin) by
+      // email/phone without a school code.
+      const res = await api.post('/auth/admin-login', {
+        identifier: form.identifier.trim(),
+        password: form.password,
+      });
+      const { access_token, refresh_token, user, school } = res.data.data;
+      dispatch(setCredentials({ user, school: school || null, access_token, refresh_token }));
+      Toast.show({ type: 'success', text1: `Welcome, ${user.name}!` });
+      routeByRole(user);
+    } catch (err) {
+      Toast.show({ type: 'error', text1: err.response?.data?.message || 'Login failed' });
+    } finally { setLoading(false); }
   };
 
   const lookupSchool = async () => {
@@ -123,15 +149,15 @@ export default function Login() {
           </View>
         ) : (
           <View style={styles.brand}>
-            <View style={styles.logoPlain}><QuiloLogo size={56} /></View>
-            <Text style={styles.title}>Quilo</Text>
-            <Text style={styles.sub}>Multi-Tenant SaaS ERP</Text>
+            <View style={styles.logoPlain}><QuiloLogo size={64} /></View>
+            <Text style={styles.title}>MyClasses</Text>
+            <Text style={styles.sub}>Manage Today. Build Brighter Tomorrows.</Text>
             <Text style={styles.sub}>Enter your school code to continue</Text>
           </View>
         )}
 
         <View style={styles.card}>
-          {step === 1 && (
+          {step === 1 && !superMode && (
             <>
               <Text style={styles.label}>School Code</Text>
               <TextInput
@@ -143,6 +169,43 @@ export default function Login() {
                 onChangeText={(t) => setForm({ ...form, school_code: t.toUpperCase() })}
               />
               <PrimaryButton title="Continue" loading={loading} onPress={lookupSchool} style={{ marginTop: 16 }} />
+              <TouchableOpacity onPress={() => { setSuperMode(true); setForm({ ...form, identifier: '', password: '' }); }}>
+                <Text style={[styles.backLink, { color: colors.primary, marginTop: 18 }]}>Admin login (email) →</Text>
+              </TouchableOpacity>
+            </>
+          )}
+
+          {step === 1 && superMode && (
+            <>
+              <View style={styles.brandRow}><Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} /><Text style={styles.superTitle}>Admin Login</Text></View>
+              <Text style={styles.label}>Email or Phone</Text>
+              <TextInput
+                style={styles.input}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                placeholder="admin@school.com"
+                placeholderTextColor={colors.textLight}
+                value={form.identifier}
+                onChangeText={(t) => setForm({ ...form, identifier: t })}
+              />
+              <Text style={[styles.label, { marginTop: 14 }]}>Password</Text>
+              <View style={styles.pwdRow}>
+                <TextInput
+                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                  secureTextEntry={!showPassword}
+                  placeholder="Enter password"
+                  placeholderTextColor={colors.textLight}
+                  value={form.password}
+                  onChangeText={(t) => setForm({ ...form, password: t })}
+                />
+                <TouchableOpacity style={styles.eye} onPress={() => setShowPassword(!showPassword)}>
+                  <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+              <PrimaryButton title="Sign In" loading={loading} onPress={superAdminLogin} style={{ marginTop: 16 }} />
+              <TouchableOpacity onPress={() => setSuperMode(false)}>
+                <Text style={styles.backLink}>← Back to school login</Text>
+              </TouchableOpacity>
             </>
           )}
 
@@ -264,4 +327,6 @@ const styles = StyleSheet.create({
   otpTitle: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
   otpInput: { textAlign: 'center', fontSize: 24, letterSpacing: 12, fontWeight: '700', marginTop: 14 },
   otpActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
+  superTitle: { fontSize: 15, fontWeight: '700', color: colors.primary },
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
@@ -22,14 +22,24 @@ const QUICK = [
   { href: '/(app)/transport', label: 'Transport', icon: 'bus-outline', color: '#0891B2', bg: '#CFFAFE' },
   { href: '/(app)/store', label: 'Store', icon: 'bag-outline', color: '#E11D48', bg: '#FFE4E6' },
   { href: '/(app)/events', label: 'Events', icon: 'ticket-outline', color: '#DB2777', bg: '#FCE7F3' },
+  { href: '/(app)/invoices', label: 'Invoices', icon: 'receipt-outline', color: '#0284C7', bg: '#E0F2FE' },
 ];
 
 export default function StudentDashboard() {
   const router = useRouter();
   const { user } = useSelector((s) => s.auth);
+  const isTeacher = user?.role === 'teacher' || user?.role === 'incharge';
+
+  // If a teacher (or incharge) ever lands here via tab/back navigation,
+  // bounce them to their own home. Prevents the student module showing to a
+  // teacher after switching tabs / pressing back.
+  useEffect(() => {
+    if (isTeacher) router.replace('/(app)/teacher');
+  }, [isTeacher]);
 
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['student-dashboard'],
+    enabled: !isTeacher,
     queryFn: async () => {
       const res = await api.get('/student/dashboard');
       return res.data?.data || res.data;
@@ -54,6 +64,12 @@ export default function StudentDashboard() {
   const attendance = data?.attendance_summary || { present: 0, absent: 0, late: 0 };
   const assignments = data?.upcoming_assignments || [];
   const notifications = notifData?.notifications || (Array.isArray(notifData) ? notifData : []) || [];
+
+  // While redirecting a teacher away, render nothing so student content never
+  // flashes for them.
+  if (isTeacher) {
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>

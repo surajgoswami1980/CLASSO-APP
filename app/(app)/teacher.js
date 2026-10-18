@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
@@ -28,6 +28,12 @@ export default function TeacherDashboard() {
   const router = useRouter();
   const { user } = useSelector((s) => s.auth);
   const name = user?.name || 'Teacher';
+  const isTeacher = user?.role === 'teacher' || user?.role === 'incharge';
+
+  // Keep students/parents off the teacher home if they ever land here.
+  useEffect(() => {
+    if (user?.role && !isTeacher) router.replace('/(app)/dashboard');
+  }, [isTeacher, user?.role]);
 
   // Teacher's own attendance summary (current month).
   const now = new Date();

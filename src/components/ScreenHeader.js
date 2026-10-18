@@ -9,7 +9,7 @@ import { colors } from '../theme';
 export default function ScreenHeader({ title, showBack = true, showBell = true, unreadCount = 0 }) {
   const router = useRouter();
   const school = useSelector((s) => s.auth.school);
-  const schoolName = school?.name || 'Quilo';
+  const schoolName = school?.name || 'MyClasses';
 
   return (
     <View style={styles.header}>

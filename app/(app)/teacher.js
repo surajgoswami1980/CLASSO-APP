@@ -14,6 +14,7 @@ import { colors, radius } from '../../src/theme';
 
 // Teacher actions (work) + the shared things a teacher can also use.
 const ACTIONS = [
+  { href: '/(app)/check-in', label: 'My Check-in', icon: 'finger-print-outline', color: '#0F172A', bg: '#E2E8F0' },
   { href: '/(app)/attendance-mark', label: 'Mark Attendance', icon: 'checkmark-done-outline', color: '#16A34A', bg: '#DCFCE7' },
   { href: '/(app)/exam-marks', label: 'Enter Marks', icon: 'school-outline', color: '#7C3AED', bg: '#F3E8FF' },
   { href: '/(app)/assignments', label: 'Assignments', icon: 'document-text-outline', color: '#EA580C', bg: '#FFEDD5' },
@@ -23,12 +24,16 @@ const ACTIONS = [
   { href: '/(app)/library', label: 'Library', icon: 'book-outline', color: '#0891B2', bg: '#CFFAFE' },
   { href: '/(app)/transport', label: 'Transport', icon: 'bus-outline', color: '#D97706', bg: '#FEF3C7' },
 ];
+const STAFF_ACTIONS = ['/(app)/check-in', '/(app)/attendance-my', '/(app)/events', '/(app)/library', '/(app)/transport'];
 
 export default function TeacherDashboard() {
   const router = useRouter();
   const { user } = useSelector((s) => s.auth);
   const name = user?.name || 'Teacher';
-  const isTeacher = user?.role === 'teacher' || user?.role === 'incharge';
+  const isOfficeStaff = user?.role === 'staff';
+  const isTeacher = user?.role === 'teacher' || user?.role === 'incharge' || isOfficeStaff;
+  // Office staff don't teach, so hide classroom actions for them.
+  const actions = isOfficeStaff ? ACTIONS.filter((a) => STAFF_ACTIONS.includes(a.href)) : ACTIONS;
 
   // Keep students/parents off the teacher home if they ever land here.
   useEffect(() => {
@@ -45,8 +50,14 @@ export default function TeacherDashboard() {
     },
   });
 
+  const { data: self } = useQuery({
+    queryKey: ['self-attendance'],
+    queryFn: async () => (await api.get('/attendance/self/status')).data.data,
+    retry: false,
+  });
+
   const summary = att?.summary || { total_days: 0, present: 0, absent: 0, late: 0 };
-  const pct = summary.total_days > 0 ? Math.round((summary.present / summary.total_days) * 100) : 0;
+  const pct = summary.percentage ?? (summary.total_days > 0 ? Math.round((summary.present / summary.total_days) * 100) : 0);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -61,7 +72,7 @@ export default function TeacherDashboard() {
           <View style={{ flex: 1 }}>
             <Text style={styles.hi}>Welcome back 👋</Text>
             <Text style={styles.name}>{name}</Text>
-            <Text style={styles.sub}>{user?.designation || 'Teacher'}{user?.department ? ` · ${user.department}` : ''}</Text>
+            <Text style={styles.sub}>{user?.designation || (isOfficeStaff ? 'Staff' : 'Teacher')}{user?.department ? ` · ${user.department}` : ''}</Text>
           </View>
         </View>
 
@@ -82,6 +93,30 @@ export default function TeacherDashboard() {
           </View>
         </Card>
 
+        {/* Today's check-in — only when the school enabled self attendance */}
+        {self?.enabled && (
+          <TouchableOpacity onPress={() => router.push('/(app)/check-in')} activeOpacity={0.85}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={[styles.gridIcon, { backgroundColor: self.today?.check_in_time ? colors.greenBg : self.day_off ? '#FFE4E6' : colors.primaryLight, marginBottom: 0 }]}>
+                <Ionicons
+                  name={self.today?.check_in_time ? 'checkmark-circle' : self.day_off ? 'sunny-outline' : 'finger-print-outline'}
+                  size={24}
+                  color={self.today?.check_in_time ? colors.green : self.day_off ? '#E11D48' : colors.primary}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.secTitle}>
+                  {self.day_off ? (self.day_off.kind === 'holiday' ? self.day_off.title : 'Weekly off') : self.today?.check_in_time ? `Checked in at ${format(new Date(self.today.check_in_time), 'h:mm a')}` : 'You have not checked in'}
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }}>
+                  {self.day_off ? 'No attendance needed today' : self.today?.check_in_time ? (self.today.late_minutes > 0 ? `${self.today.late_minutes} min late` : 'On time') : 'Tap to check in'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+            </Card>
+          </TouchableOpacity>
+        )}
+
         {/* Banner carousel — after intro & attendance */}
         <BannerSlider />
 
@@ -89,7 +124,7 @@ export default function TeacherDashboard() {
         <View>
           <Text style={styles.sectionLabel}>Quick Actions</Text>
           <View style={styles.grid}>
-            {ACTIONS.map((a) => (
+            {actions.map((a) => (
               <TouchableOpacity key={a.href} style={styles.gridItem} onPress={() => router.push(a.href)}>
                 <View style={[styles.gridIcon, { backgroundColor: a.bg }]}>
                   <Ionicons name={a.icon} size={22} color={a.color} />

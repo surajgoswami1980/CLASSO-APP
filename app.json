@@ -31,7 +31,20 @@
       "expo-router",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MyClasses uses your location to confirm you are at school when you mark attendance."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MyClasses uses the camera to verify your face when you mark attendance.",
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "extra": {
       "apiUrl": null

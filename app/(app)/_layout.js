@@ -21,7 +21,8 @@ export default function AppLayout() {
   }, [hydrated, isAuthenticated]);
 
   const role = user?.role;
-  const isTeacher = role === 'teacher' || role === 'incharge';
+  // Office staff share the teacher shell (home, attendance, check-in).
+  const isTeacher = role === 'teacher' || role === 'incharge' || role === 'staff';
 
   const screen = (name, title, icon, visible, href) => (
     <Tabs.Screen
@@ -76,6 +77,7 @@ export default function AppLayout() {
       {screen('assignments', 'Assignments', 'document-text-outline', false)}
       {screen('classes', 'Classes', 'easel-outline', false)}
       {screen('attendance-mark', 'Mark', 'create-outline', false)}
+      {screen('check-in', 'Check in', 'finger-print-outline', false)}
       {screen('exam-marks', 'Marks', 'school-outline', false)}
       {screen('exam-results', 'Results', 'ribbon-outline', false)}
     </Tabs>

@@ -18,7 +18,7 @@ export default function Index() {
     const role = user?.role;
     if (role === 'school_admin' || role === 'sub_admin') {
       router.replace('/(admin)/dashboard');
-    } else if (role === 'teacher' || role === 'incharge') {
+    } else if (role === 'teacher' || role === 'incharge' || role === 'staff') {
       router.replace('/(app)/teacher');
     } else {
       router.replace('/(app)/dashboard');

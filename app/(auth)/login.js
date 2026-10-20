@@ -38,7 +38,7 @@ export default function Login() {
     const r = user.role;
     if (r === 'school_admin' || r === 'school-admin' || r === 'sub_admin' || r === 'super-admin' || r === 'super_admin') {
       router.replace('/(admin)/dashboard');
-    } else if (r === 'teacher' || r === 'incharge') {
+    } else if (r === 'teacher' || r === 'incharge' || r === 'staff') {
       router.replace('/(app)/teacher');
     } else {
       router.replace('/(app)/dashboard');

@@ -38,6 +38,7 @@ export default function AdminLayout() {
       {/* Hidden (pushed) */}
       <Tabs.Screen name="fee-class" options={{ href: null }} />
       <Tabs.Screen name="student-detail" options={{ href: null }} />
+      <Tabs.Screen name="check-in" options={{ href: null }} />
     </Tabs>
   );
 }

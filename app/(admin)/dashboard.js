@@ -29,9 +29,19 @@ export default function AdminDashboard() {
   const studentsWithDues = pending.reduce((s, c) => s + Number(c.students_with_dues || 0), 0);
   const toCollect = (ordersQ.data || []).length;
 
+  // Self check-in only appears when the school enabled it in Attendance Settings.
+  const selfQ = useQuery({
+    queryKey: ['self-attendance'],
+    queryFn: async () => (await api.get('/attendance/self/status')).data.data,
+    retry: false,
+  });
+
   const loading = pendingQ.isLoading || ordersQ.isLoading;
 
   const links = [
+    ...(selfQ.data?.enabled
+      ? [{ label: selfQ.data?.today?.check_in_time ? 'Checked in' : 'My Check-in', icon: 'finger-print-outline', color: '#0F172A', bg: '#E2E8F0', to: '/(admin)/check-in' }]
+      : []),
     { label: 'Pending Fees', icon: 'cash-outline', color: '#D97706', bg: '#FEF3C7', to: '/(admin)/fees' },
     { label: 'Students', icon: 'people-outline', color: '#2563EB', bg: '#DBEAFE', to: '/(admin)/students' },
     { label: 'Store Orders', icon: 'bag-handle-outline', color: '#E11D48', bg: '#FFE4E6', to: '/(admin)/store-orders' },

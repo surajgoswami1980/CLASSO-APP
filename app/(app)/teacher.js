@@ -10,7 +10,8 @@ import api from '../../src/services/api';
 import ScreenHeader from '../../src/components/ScreenHeader';
 import { Card } from '../../src/components/ui';
 import BannerSlider from '../../src/components/BannerSlider';
-import { colors, radius } from '../../src/theme';
+import GradientBanner from '../../src/components/GradientBanner';
+import { colors, radius, gradients } from '../../src/theme';
 
 // Teacher actions (work) + the shared things a teacher can also use.
 const ACTIONS = [
@@ -67,14 +68,16 @@ export default function TeacherDashboard() {
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
       >
         {/* Welcome */}
-        <View style={styles.welcome}>
-          <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.hi}>Welcome back 👋</Text>
-            <Text style={styles.name}>{name}</Text>
-            <Text style={styles.sub}>{user?.designation || (isOfficeStaff ? 'Staff' : 'Teacher')}{user?.department ? ` · ${user.department}` : ''}</Text>
+        <GradientBanner colors={gradients.brandDeep} style={{ borderRadius: radius.xl }}>
+          <View style={[styles.welcome, { backgroundColor: 'transparent' }]}>
+            <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.hi}>Welcome back 👋</Text>
+              <Text style={styles.name}>{name}</Text>
+              <Text style={styles.sub}>{user?.designation || (isOfficeStaff ? 'Staff' : 'Teacher')}{user?.department ? ` · ${user.department}` : ''}</Text>
+            </View>
           </View>
-        </View>
+        </GradientBanner>
 
         {/* My attendance */}
         <Card>

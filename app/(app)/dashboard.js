@@ -10,7 +10,8 @@ import api from '../../src/services/api';
 import ScreenHeader from '../../src/components/ScreenHeader';
 import { Card } from '../../src/components/ui';
 import BannerSlider from '../../src/components/BannerSlider';
-import { colors, radius } from '../../src/theme';
+import GradientBanner from '../../src/components/GradientBanner';
+import { colors, radius, gradients } from '../../src/theme';
 
 const QUICK = [
   { href: '/(app)/attendance-my', label: 'Attendance', icon: 'checkmark-done-outline', color: '#16A34A', bg: '#DCFCE7' },
@@ -79,18 +80,31 @@ export default function StudentDashboard() {
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
       >
         {/* Welcome card */}
-        <View style={styles.welcome}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.welcomeHi}>Welcome back 👋</Text>
-            <Text style={styles.welcomeName}>{studentName}</Text>
-            <View style={styles.chips}>
-              <View style={styles.chip}><Text style={styles.chipText}>Class {className}</Text></View>
-              {section ? <View style={styles.chip}><Text style={styles.chipText}>Sec {section}</Text></View> : null}
-              <View style={styles.chip}><Text style={styles.chipText}>Roll #{rollNumber}</Text></View>
+        <GradientBanner colors={gradients.brand} style={styles.welcome}>
+          <View style={{ flexDirection: 'row', padding: 20 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.welcomeHi}>Welcome back 👋</Text>
+              <Text style={styles.welcomeName}>{studentName}</Text>
+              <View style={styles.chips}>
+                <View style={styles.chip}><Text style={styles.chipText}>Class {className}</Text></View>
+                {section ? <View style={styles.chip}><Text style={styles.chipText}>Sec {section}</Text></View> : null}
+                <View style={styles.chip}><Text style={styles.chipText}>Roll #{rollNumber}</Text></View>
+              </View>
             </View>
+            <View style={styles.avatar}><Text style={styles.avatarText}>{studentName.charAt(0).toUpperCase()}</Text></View>
           </View>
-          <View style={styles.avatar}><Text style={styles.avatarText}>{studentName.charAt(0).toUpperCase()}</Text></View>
-        </View>
+        </GradientBanner>
+
+        {/* Promo strip */}
+        <GradientBanner colors={gradients.promo} style={styles.promo} radius={radius.lg}>
+          <View style={styles.promoInner}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.promoTitle}>Keep Learning, Keep Growing</Text>
+              <Text style={styles.promoSub}>Check your timetable and new assignments.</Text>
+            </View>
+            <Ionicons name="rocket-outline" size={34} color="rgba(255,255,255,0.9)" />
+          </View>
+        </GradientBanner>
 
         {/* Today's timetable */}
         <Card>
@@ -206,7 +220,11 @@ function AttBox({ value, label, color, bg }) {
 }
 
 const styles = StyleSheet.create({
-  welcome: { flexDirection: 'row', backgroundColor: colors.primary, borderRadius: radius.xl, padding: 20 },
+  welcome: { borderRadius: radius.xl },
+  promo: {},
+  promoInner: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  promoTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  promoSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 },
   welcomeHi: { color: '#DBEAFE', fontSize: 13 },
   welcomeName: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },

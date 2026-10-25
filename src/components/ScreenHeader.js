@@ -1,15 +1,17 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSelector } from 'react-redux';
 import { colors } from '../theme';
+import QuiloLogo from './QuiloLogo';
 
 // Matches the web StudentHeader: school identity + optional back + bell.
 export default function ScreenHeader({ title, showBack = true, showBell = true, unreadCount = 0 }) {
   const router = useRouter();
   const school = useSelector((s) => s.auth.school);
   const schoolName = school?.name || 'MyClasses';
+  const schoolLogo = school?.logo || null;
 
   return (
     <View style={styles.header}>
@@ -18,10 +20,14 @@ export default function ScreenHeader({ title, showBack = true, showBell = true, 
           <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </TouchableOpacity>
-        ) : null}
-        <View>
+        ) : (
+          schoolLogo
+            ? <Image source={{ uri: schoolLogo }} style={styles.brandLogo} />
+            : <QuiloLogo size={34} style={styles.brandLogo} />
+        )}
+        <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>{title || schoolName}</Text>
-          {!title ? <Text style={styles.sub}>{schoolName}</Text> : null}
+          {!title ? <Text style={styles.sub} numberOfLines={1}>MyClasses</Text> : null}
         </View>
       </View>
       {showBell ? (
@@ -45,6 +51,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.borderLight,
   },
   left: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  brandLogo: { width: 34, height: 34, borderRadius: 9 },
   iconBtn: { padding: 6 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   sub: { fontSize: 12, color: colors.textMuted },

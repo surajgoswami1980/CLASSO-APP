@@ -11,6 +11,7 @@ import ScreenHeader from '../../src/components/ScreenHeader';
 import { Card, PrimaryButton } from '../../src/components/ui';
 import { logout, setCredentials } from '../../src/store/slices/authSlice';
 import { colors, radius } from '../../src/theme';
+import LegalSection from '../../src/components/LegalSection';
 
 export default function Profile() {
   const router = useRouter();
@@ -140,6 +141,8 @@ export default function Profile() {
             </View>
           )}
         </Card>
+
+        <LegalSection onDeleted={doLogout} />
 
         <TouchableOpacity style={styles.logout} onPress={doLogout}>
           <Ionicons name="log-out-outline" size={20} color={colors.red} />

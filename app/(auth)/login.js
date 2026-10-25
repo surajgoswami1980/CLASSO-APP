@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView, ImageBackground,
 } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { useDispatch } from 'react-redux';
@@ -13,6 +13,8 @@ import { registerPushToken } from '../../src/services/push';
 import { colors, radius } from '../../src/theme';
 import { PrimaryButton } from '../../src/components/ui';
 import QuiloLogo from '../../src/components/QuiloLogo';
+import * as WebBrowser from 'expo-web-browser';
+import { websiteUrl } from '../../src/config';
 
 export default function Login() {
   const router = useRouter();
@@ -139,7 +141,10 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <ImageBackground source={require('../../assets/background.png')} resizeMode="cover" style={{ flex: 1 }}>
+      {/* Soft white veil so the form stays readable over the artwork. */}
+      <View style={styles.veil} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {schoolInfo ? (
           <View style={styles.brand}>
@@ -297,13 +302,21 @@ export default function Login() {
             </>
           )}
         </View>
+        <Text style={styles.legal}>
+          By signing in you agree to our{' '}
+          <Text style={styles.legalLink} onPress={() => WebBrowser.openBrowserAsync(`${websiteUrl}/terms`).catch(() => {})}>Terms</Text>
+          {' '}and{' '}
+          <Text style={styles.legalLink} onPress={() => WebBrowser.openBrowserAsync(`${websiteUrl}/privacy`).catch(() => {})}>Privacy Policy</Text>.
+        </Text>
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: 20, backgroundColor: colors.bg },
+  veil: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(244,248,254,0.82)' },
+  container: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   brand: { alignItems: 'center', marginBottom: 20 },
   logo: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   logoPlain: { marginBottom: 8 },
@@ -329,4 +342,6 @@ const styles = StyleSheet.create({
   otpActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
   superTitle: { fontSize: 15, fontWeight: '700', color: colors.primary },
+  legal: { fontSize: 11, color: colors.textLight, textAlign: 'center', marginTop: 16, lineHeight: 16 },
+  legalLink: { color: colors.primary, fontWeight: '600' },
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSelector, useDispatch } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import { AdminHeader } from '../../src/components/admin-ui';
 import { logout } from '../../src/store/slices/authSlice';
 import { unregisterPushToken } from '../../src/services/push';
 import { colors, radius } from '../../src/theme';
+import LegalSection from '../../src/components/LegalSection';
 
 export default function AdminProfile() {
   const router = useRouter();
@@ -22,7 +23,7 @@ export default function AdminProfile() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <AdminHeader title="Profile" />
-      <View style={{ padding: 16, gap: 16 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
         <View style={styles.card}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{(user?.name || 'A').charAt(0).toUpperCase()}</Text></View>
           <Text style={styles.name}>{user?.name || 'Admin'}</Text>
@@ -35,11 +36,13 @@ export default function AdminProfile() {
           <Row icon="call-outline" label="Phone" value={user?.phone} />
         </View>
 
+        <LegalSection onDeleted={doLogout} />
+
         <TouchableOpacity style={styles.logout} onPress={doLogout}>
           <Ionicons name="log-out-outline" size={18} color={colors.red} />
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     </View>
   );
 }

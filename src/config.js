@@ -47,5 +47,5 @@ export const apiBaseUrl = String(resolve());
 
 // Public website (privacy policy, terms, account deletion pages).
 export const websiteUrl = String(
-  process.env.EXPO_PUBLIC_WEBSITE_URL || Constants.expoConfig?.extra?.websiteUrl || 'https://myclasses.app',
+  process.env.EXPO_PUBLIC_WEBSITE_URL || Constants.expoConfig?.extra?.websiteUrl || 'https://myclasses.in',
 ).replace(/\/+$/, '');

@@ -8,17 +8,12 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.quilo.schoolerp",
+      "bundleIdentifier": "com.myclasses.schoolerp",
       "config": { "usesNonExemptEncryption": false },
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "MyClasses uses your location only when you tap Check in, to confirm you are at school.",
@@ -26,7 +21,7 @@
       }
     },
     "android": {
-      "package": "com.quilo.schoolerp",
+      "package": "com.myclasses.schoolerp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
@@ -39,6 +34,15 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.jpg",
+          "imageWidth": 250,
+          "resizeMode": "contain",
+          "backgroundColor": "#2563EB"
+        }
+      ],
       "expo-web-browser",
       "expo-notifications",
       [
@@ -57,7 +61,7 @@
     ],
     "extra": {
       "apiUrl": null,
-      "websiteUrl": "https://myclasses.app"
+      "websiteUrl": "https://myclasses.in"
     }
   }
 }

@@ -19,14 +19,22 @@ const CAT = {
 };
 
 export default function Events() {
-  const { school } = useSelector((s) => s.auth);
+  const { school, user } = useSelector((s) => s.auth);
+  const role = user?.role;
+  // Teachers/staff can only VIEW events (read-only). Students register/pay.
+  const isStaff = role === 'teacher' || role === 'incharge' || role === 'staff' || role === 'school-admin' || role === 'sub-admin';
   const [registering, setRegistering] = useState(null);
   const [order, setOrder] = useState(null);
   const [activeEvent, setActiveEvent] = useState(null);
 
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
-    queryKey: ['events'],
-    queryFn: async () => (await api.get('/event/list')).data?.data || [],
+    queryKey: ['events', role],
+    queryFn: async () => {
+      // Staff hit the admin list (teacher-allowed); students hit the student list.
+      const url = isStaff ? '/event/admin/list' : '/event/list';
+      const res = await api.get(url);
+      return res.data?.data || res.data?.events || [];
+    },
   });
   const events = data || [];
 
@@ -78,21 +86,29 @@ export default function Events() {
                   {e.venue ? <Meta icon="location-outline" text={e.venue} /> : null}
                   <Meta icon="people-outline" text={`${e.registrations} registered${e.capacity ? ` / ${e.capacity}` : ''}`} />
                 </View>
-                <View style={{ marginTop: 12 }}>
-                  {e.is_registered ? (
-                    <View style={styles.registered}>
-                      <Ionicons name="checkmark-circle" size={16} color={colors.green} />
-                      <Text style={styles.registeredText}>{e.my_payment_status === 'pending' ? 'Payment pending' : 'Registered'}</Text>
-                    </View>
-                  ) : full ? (
-                    <View style={styles.fullBadge}><Text style={styles.fullText}>Event Full</Text></View>
-                  ) : (
-                    <TouchableOpacity style={styles.regBtn} onPress={() => register(e)} disabled={registering === e.id}>
-                      <Ionicons name="ticket-outline" size={16} color="#fff" />
-                      <Text style={styles.regText}>{registering === e.id ? 'Processing…' : e.is_paid ? `Register · ₹${e.fee}` : 'Register'}</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
+                {/* Staff see a read-only list; only students can register/pay. */}
+                {!isStaff && (
+                  <View style={{ marginTop: 12 }}>
+                    {e.is_registered ? (
+                      <View style={styles.registered}>
+                        <Ionicons name="checkmark-circle" size={16} color={colors.green} />
+                        <Text style={styles.registeredText}>{e.my_payment_status === 'pending' ? 'Payment pending' : 'Registered'}</Text>
+                      </View>
+                    ) : full ? (
+                      <View style={styles.fullBadge}><Text style={styles.fullText}>Event Full</Text></View>
+                    ) : (
+                      <TouchableOpacity style={styles.regBtn} onPress={() => register(e)} disabled={registering === e.id}>
+                        <Ionicons name="ticket-outline" size={16} color="#fff" />
+                        <Text style={styles.regText}>{registering === e.id ? 'Processing…' : e.is_paid ? `Register · ₹${e.fee}` : 'Register'}</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+                {isStaff && e.status ? (
+                  <View style={{ marginTop: 12 }}>
+                    <Badge text={e.status} color={colors.primary} bg={colors.primaryLight} />
+                  </View>
+                ) : null}
               </View>
             );
           })}

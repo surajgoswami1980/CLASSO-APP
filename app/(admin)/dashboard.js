@@ -42,6 +42,9 @@ export default function AdminDashboard() {
     ...(selfQ.data?.enabled
       ? [{ label: selfQ.data?.today?.check_in_time ? 'Checked in' : 'My Check-in', icon: 'finger-print-outline', color: '#0F172A', bg: '#E2E8F0', to: '/(admin)/check-in' }]
       : []),
+    ...(selfQ.data?.enabled
+      ? [{ label: 'Attendance Kiosk', icon: 'scan-outline', color: '#0D9488', bg: '#CCFBF1', to: '/(admin)/kiosk' }]
+      : []),
     { label: 'Pending Fees', icon: 'cash-outline', color: '#D97706', bg: '#FEF3C7', to: '/(admin)/fees' },
     { label: 'Students', icon: 'people-outline', color: '#2563EB', bg: '#DBEAFE', to: '/(admin)/students' },
     { label: 'Store Orders', icon: 'bag-handle-outline', color: '#E11D48', bg: '#FFE4E6', to: '/(admin)/store-orders' },

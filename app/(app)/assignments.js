@@ -10,6 +10,7 @@ import api, { apiBaseUrl } from '../../src/services/api';
 import ScreenHeader from '../../src/components/ScreenHeader';
 import { Loading, EmptyState, PrimaryButton, Badge } from '../../src/components/ui';
 import Picker from '../../src/components/Picker';
+import { pickDocument, uploadFile } from '../../src/services/upload';
 import { colors, radius } from '../../src/theme';
 
 const assetUrl = (p) => (!p ? null : (p.startsWith('http') ? p : `${(apiBaseUrl || '').replace(/\/$/, '')}/../storage/${p}`));
@@ -31,6 +32,8 @@ export default function Assignments() {
   const [submitFor, setSubmitFor] = useState(null);
   const [submitText, setSubmitText] = useState('');
   const [submitUrl, setSubmitUrl] = useState('');
+  const [submitFileName, setSubmitFileName] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   // Teacher grade modal
   const [gradeFor, setGradeFor] = useState(null);
@@ -61,9 +64,25 @@ export default function Assignments() {
   });
   const submitM = useMutation({
     mutationFn: async ({ id, body }) => (await api.post(`/assignment/${id}/submit`, body)).data,
-    onSuccess: () => { Toast.show({ type: 'success', text1: 'Submitted!' }); qc.invalidateQueries({ queryKey: ['assignments'] }); setSubmitFor(null); setSubmitText(''); setSubmitUrl(''); },
+    onSuccess: () => { Toast.show({ type: 'success', text1: 'Submitted!' }); qc.invalidateQueries({ queryKey: ['assignments'] }); setSubmitFor(null); setSubmitText(''); setSubmitUrl(''); setSubmitFileName(''); },
     onError: (e) => Toast.show({ type: 'error', text1: e.response?.data?.message || 'Failed to submit' }),
   });
+
+  const pickAndUpload = async () => {
+    try {
+      const asset = await pickDocument();
+      if (!asset) return;
+      setUploading(true);
+      const result = await uploadFile(asset, 'submissions');
+      setSubmitUrl(result.url);
+      setSubmitFileName(result.name || asset.name || 'Attached file');
+      Toast.show({ type: 'success', text1: 'File attached' });
+    } catch (e) {
+      Toast.show({ type: 'error', text1: e.response?.data?.message || e.message || 'Upload failed' });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const create = () => {
     if (!form.title || !form.class_id || !form.section_id || !form.due_date) return Toast.show({ type: 'error', text1: 'Fill required fields' });
@@ -180,8 +199,25 @@ export default function Assignments() {
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>Submit: {submitFor?.title}</Text>
             <Field label="Your answer / notes" value={submitText} onChange={setSubmitText} multiline />
-            <Field label="File link (image/PDF URL — optional)" value={submitUrl} onChange={setSubmitUrl} />
-            <Text style={styles.hint}>Paste a shareable link to your photo/PDF (Drive, etc.), or just type your answer.</Text>
+
+            <TouchableOpacity style={styles.attachBtn} onPress={pickAndUpload} disabled={uploading}>
+              <Ionicons name={uploading ? 'hourglass-outline' : 'attach-outline'} size={18} color={colors.primary} />
+              <Text style={styles.attachBtnText}>
+                {uploading ? 'Uploading…' : (submitFileName ? 'Replace attached file' : 'Attach a file (PDF / image)')}
+              </Text>
+            </TouchableOpacity>
+            {submitFileName ? (
+              <View style={styles.attachedRow}>
+                <Ionicons name="document-attach-outline" size={16} color={colors.success || '#16A34A'} />
+                <Text style={styles.attachedName} numberOfLines={1}>{submitFileName}</Text>
+                <TouchableOpacity onPress={() => { setSubmitUrl(''); setSubmitFileName(''); }}>
+                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            <Field label="Or paste a file link (optional)" value={submitUrl} onChange={(t) => { setSubmitUrl(t); setSubmitFileName(''); }} />
+            <Text style={styles.hint}>Attach a file from your device, paste a shareable link, or just type your answer.</Text>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setSubmitFor(null)}><Text style={styles.cancelText}>Cancel</Text></TouchableOpacity>
               <View style={{ flex: 1 }}><PrimaryButton title="Submit" loading={submitM.isPending} onPress={doSubmit} /></View>
@@ -285,6 +321,10 @@ const styles = StyleSheet.create({
   modal: { backgroundColor: '#fff', borderRadius: radius.xl, padding: 20, gap: 10 },
   modalTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   hint: { fontSize: 11, color: colors.textLight },
+  attachBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.primary, borderStyle: 'dashed', borderRadius: radius.md, paddingVertical: 11, justifyContent: 'center' },
+  attachBtnText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
+  attachedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', borderRadius: radius.md, paddingVertical: 8, paddingHorizontal: 10 },
+  attachedName: { flex: 1, fontSize: 12, color: colors.text },
   cancelBtn: { paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   cancelText: { color: colors.textMuted, fontWeight: '600' },
   gradeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.borderLight },

@@ -10,14 +10,27 @@ import QuiloLogo from './QuiloLogo';
 export default function ScreenHeader({ title, showBack = true, showBell = true, unreadCount = 0 }) {
   const router = useRouter();
   const school = useSelector((s) => s.auth.school);
+  const role = useSelector((s) => s.auth.user?.role);
   const schoolName = school?.name || 'MyClasses';
   const schoolLogo = school?.logo || null;
+
+  // In a Tabs navigator, pushing to a hidden tab screen often leaves no
+  // back-stack entry, so router.back() can land on a blank screen. Guard it:
+  // go back only when there is history, otherwise return to the role's home.
+  const handleBack = () => {
+    const isTeacher = role === 'teacher' || role === 'incharge' || role === 'staff';
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(isTeacher ? '/(app)/teacher' : '/(app)/dashboard');
+    }
+  };
 
   return (
     <View style={styles.header}>
       <View style={styles.left}>
         {showBack ? (
-          <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+          <TouchableOpacity onPress={handleBack} style={styles.iconBtn}>
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </TouchableOpacity>
         ) : (

@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import api, { apiBaseUrl } from '../../src/services/api';
 import ScreenHeader from '../../src/components/ScreenHeader';
-import { Card, Loading } from '../../src/components/ui';
+import { Card, Loading, EmptyState } from '../../src/components/ui';
 import Picker from '../../src/components/Picker';
 import { colors, radius } from '../../src/theme';
 
@@ -21,36 +21,124 @@ const gradeColor = (g) => {
 
 export default function ExamResults() {
   const { user } = useSelector((s) => s.auth);
+  const role = user?.role;
+  const isTeacher = role === 'teacher' || role === 'incharge' || role === 'school-admin' || role === 'sub-admin';
+
   const [exams, setExams] = useState([]);
   const [exam, setExam] = useState('');
+
+  // Teacher class picker
+  const [classes, setClasses] = useState([]);
+  const [sections, setSections] = useState([]);
+  const [cls, setCls] = useState('');
+  const [sec, setSec] = useState('');
+  const [students, setStudents] = useState([]);
+  const [listLoading, setListLoading] = useState(false);
+  // The student whose report card is open (teacher drill-in, or self for a student)
+  const [selectedStudent, setSelectedStudent] = useState(null);
+
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  // Exams list (teachers see all, students see only published)
   useEffect(() => {
-    api.get('/exam/list').then((r) => setExams((r.data.data || []).filter((e) => e.is_published))).catch(() => {});
-  }, []);
+    api.get('/exam/list')
+      .then((r) => {
+        const list = r.data.data || [];
+        setExams(isTeacher ? list : list.filter((e) => e.is_published));
+      })
+      .catch(() => {});
+    if (isTeacher) {
+      api.get('/school/classes').then((r) => setClasses(r.data.data || [])).catch(() => {});
+    }
+  }, [isTeacher]);
+
+  // Teacher: load sections when class changes
   useEffect(() => {
-    if (!exam) return;
+    if (!isTeacher || !cls) return;
+    setSec(''); setStudents([]); setSelectedStudent(null); setReport(null);
+    api.get(`/school/sections?class_id=${cls}`).then((r) => setSections(r.data.data || [])).catch(() => {});
+  }, [cls, isTeacher]);
+
+  // Teacher: load the class's students
+  useEffect(() => {
+    if (!isTeacher || !cls || !sec) return;
+    setListLoading(true);
+    setSelectedStudent(null); setReport(null);
+    api.get('/student/list', { params: { class_id: cls, section_id: sec, status: 'active' } })
+      .then((r) => setStudents(r.data.data || r.data.students || []))
+      .catch(() => Toast.show({ type: 'error', text1: 'Failed to load students' }))
+      .finally(() => setListLoading(false));
+  }, [cls, sec, isTeacher]);
+
+  // Resolve which student's report to load.
+  const activeStudentId = isTeacher ? selectedStudent?.id : (user?.student_id || user?.id);
+
+  // Load report card when exam (and student) are chosen.
+  useEffect(() => {
+    if (!exam || !activeStudentId) { setReport(null); return; }
     setLoading(true);
-    const sid = user?.student_id || user?.id;
-    api.get(`/exam/report-card/${sid}?exam_id=${exam}`)
+    api.get(`/exam/report-card/${activeStudentId}?exam_id=${exam}`)
       .then((r) => setReport(r.data.data))
       .catch(() => { Toast.show({ type: 'error', text1: 'Failed to load results' }); setReport(null); })
       .finally(() => setLoading(false));
-  }, [exam]);
+  }, [exam, activeStudentId]);
 
   const downloadPdf = () => {
-    const sid = user?.student_id || user?.id;
-    Linking.openURL(`${apiBaseUrl}/exam/report-card/${sid}/pdf?exam_id=${exam}`);
+    Linking.openURL(`${apiBaseUrl}/exam/report-card/${activeStudentId}/pdf?exam_id=${exam}`);
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScreenHeader title="Exam Results" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-        <Picker label={null} value={exam} onChange={setExam} placeholder="Select Exam to view results"
+        <Picker label={null} value={exam} onChange={setExam} placeholder="Select Exam"
           options={exams.map((e) => ({ label: `${e.name} (${e.exam_type})`, value: String(e.id) }))} />
 
+        {/* Teacher: pick a class/section, then a student */}
+        {isTeacher && (
+          <>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Picker label={null} value={cls} onChange={setCls} placeholder="Class"
+                  options={classes.map((c) => ({ label: c.name, value: String(c.id) }))} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Picker label={null} value={sec} onChange={setSec} placeholder="Section"
+                  options={sections.map((s) => ({ label: s.name, value: String(s.id) }))} />
+              </View>
+            </View>
+
+            {/* Student list — tap to view that student's report card */}
+            {cls && sec && !selectedStudent && (
+              listLoading ? <Loading /> : students.length === 0 ? (
+                <EmptyState icon="people-outline" title="No students" subtitle="This class/section has no active students." />
+              ) : (
+                <Card>
+                  <Text style={styles.cardTitle}>Students ({students.length})</Text>
+                  {students.map((st) => (
+                    <TouchableOpacity key={st.id} style={styles.studentRow}
+                      onPress={() => { if (!exam) { Toast.show({ type: 'error', text1: 'Select an exam first' }); return; } setSelectedStudent(st); }}>
+                      <View style={styles.rollBadge}><Text style={styles.rollText}>{st.roll_number || '-'}</Text></View>
+                      <Text style={styles.studentName}>{st.name || st.user?.name}</Text>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+                    </TouchableOpacity>
+                  ))}
+                </Card>
+              )
+            )}
+
+            {/* Back to the student list */}
+            {selectedStudent && (
+              <TouchableOpacity style={styles.backToList} onPress={() => { setSelectedStudent(null); setReport(null); }}>
+                <Ionicons name="arrow-back" size={16} color={colors.primary} />
+                <Text style={styles.backToListText}>Back to student list · {selectedStudent.name || selectedStudent.user?.name}</Text>
+              </TouchableOpacity>
+            )}
+          </>
+        )}
+
+        {/* Report card — shown for a student (own) or a teacher's selected student */}
         {loading ? <Loading /> : report ? (
           <>
             <View style={styles.summary}>
@@ -96,7 +184,7 @@ export default function ExamResults() {
             <Card>
               <Text style={styles.cardTitle}>Class Comparison</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View><Text style={styles.subjMeta}>You</Text><Text style={[styles.sStatVal, { color: colors.primary }]}>{report.summary.percentage}%</Text></View>
+                <View><Text style={styles.subjMeta}>{isTeacher ? 'Student' : 'You'}</Text><Text style={[styles.sStatVal, { color: colors.primary }]}>{report.summary.percentage}%</Text></View>
                 <View style={styles.cmpTrack}><View style={[styles.cmpFill, { width: `${report.summary.percentage}%` }]} /></View>
                 <View><Text style={styles.subjMeta}>Avg</Text><Text style={styles.sStatVal}>{report.summary.class_average}%</Text></View>
               </View>
@@ -126,4 +214,10 @@ const styles = StyleSheet.create({
   gradeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm },
   cmpTrack: { flex: 1, height: 8, backgroundColor: colors.borderLight, borderRadius: 4, overflow: 'hidden' },
   cmpFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 4 },
+  studentRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+  rollBadge: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  rollText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+  studentName: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text },
+  backToList: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  backToListText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
 });

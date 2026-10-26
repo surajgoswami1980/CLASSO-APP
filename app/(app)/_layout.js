@@ -65,7 +65,9 @@ export default function AppLayout() {
       {screen('attendance-my', 'Attendance', 'checkmark-done-outline', true)}
       {screen('timetable', 'Timetable', 'calendar-outline', !isTeacher)}
       {screen('store', 'Store', 'bag-outline', !isTeacher)}
-      {screen('events', 'Events', 'ticket-outline', isTeacher)}
+      {/* Events for everyone. Results tab for everyone (teacher = whole class, student = own). */}
+      {screen('events', 'Events', 'ticket-outline', true)}
+      {screen('exam-results', 'Results', 'ribbon-outline', true)}
       {screen('notifications', 'Alerts', 'notifications-outline', true)}
       {screen('profile', 'Profile', 'person-circle-outline', true)}
 
@@ -79,7 +81,6 @@ export default function AppLayout() {
       {screen('attendance-mark', 'Mark', 'create-outline', false)}
       {screen('check-in', 'Check in', 'finger-print-outline', false)}
       {screen('exam-marks', 'Marks', 'school-outline', false)}
-      {screen('exam-results', 'Results', 'ribbon-outline', false)}
     </Tabs>
   );
 }

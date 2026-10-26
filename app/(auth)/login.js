@@ -34,6 +34,10 @@ export default function Login() {
   const [form, setForm] = useState({ school_code: '', identifier: '', password: '' });
   const [superMode, setSuperMode] = useState(false); // platform super-admin login
 
+  // Account picker (shared number → multiple siblings)
+  const [accounts, setAccounts] = useState(null);
+  const [selectionToken, setSelectionToken] = useState('');
+
   const routeByRole = (user) => {
     // Register this device for push (fire-and-forget; never blocks login).
     registerPushToken();
@@ -45,6 +49,30 @@ export default function Login() {
     } else {
       router.replace('/(app)/dashboard');
     }
+  };
+
+  // Either sign in with the returned session, or show the account picker.
+  const finishAuth = (data) => {
+    if (data?.multiple) {
+      setAccounts(data.accounts || []);
+      setSelectionToken(data.selection_token);
+      setStep(4);
+      return;
+    }
+    const { access_token, refresh_token, user, school } = data;
+    dispatch(setCredentials({ user, school, access_token, refresh_token }));
+    Toast.show({ type: 'success', text1: `Welcome, ${user.name}!` });
+    routeByRole(user);
+  };
+
+  const selectAccount = async (userId) => {
+    setLoading(true);
+    try {
+      const res = await api.post('/auth/select-account', { selection_token: selectionToken, user_id: userId });
+      finishAuth(res.data.data);
+    } catch (err) {
+      Toast.show({ type: 'error', text1: err.response?.data?.message || 'Could not sign in to that account' });
+    } finally { setLoading(false); }
   };
 
   const superAdminLogin = async () => {
@@ -94,10 +122,7 @@ export default function Login() {
         identifier: form.identifier.trim(),
         password: form.password,
       });
-      const { access_token, refresh_token, user, school } = res.data.data;
-      dispatch(setCredentials({ user, school, access_token, refresh_token }));
-      Toast.show({ type: 'success', text1: `Welcome, ${user.name}!` });
-      routeByRole(user);
+      finishAuth(res.data.data);
     } catch (err) {
       Toast.show({ type: 'error', text1: err.response?.data?.message || 'Login failed' });
     } finally { setLoading(false); }
@@ -131,10 +156,7 @@ export default function Login() {
         identifier: form.identifier.trim(),
         otp: otp.trim(),
       });
-      const { access_token, refresh_token, user, school } = res.data.data;
-      dispatch(setCredentials({ user, school, access_token, refresh_token }));
-      Toast.show({ type: 'success', text1: `Welcome, ${user.name}!` });
-      routeByRole(user);
+      finishAuth(res.data.data);
     } catch (err) {
       Toast.show({ type: 'error', text1: err.response?.data?.message || 'Invalid OTP' });
     } finally { setLoading(false); }
@@ -301,6 +323,28 @@ export default function Login() {
               </View>
             </>
           )}
+
+          {step === 4 && (
+            <>
+              <Text style={styles.otpTitle}>Choose an account</Text>
+              <Text style={styles.sub}>This number is linked to more than one account. Pick who to sign in as.</Text>
+              <View style={{ gap: 10, marginTop: 14 }}>
+                {(accounts || []).map((a) => (
+                  <TouchableOpacity key={a.user_id} style={styles.acctRow} disabled={loading} onPress={() => selectAccount(a.user_id)}>
+                    <View style={styles.acctAvatar}><Text style={styles.acctAvatarText}>{a.name?.[0]?.toUpperCase() || '?'}</Text></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.acctName} numberOfLines={1}>{a.name}</Text>
+                      {a.masked_phone ? <Text style={styles.acctSub}>{a.masked_phone}</Text> : null}
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <TouchableOpacity onPress={() => { setStep(1); setSchoolInfo(null); setAccounts(null); setSelectionToken(''); }}>
+                <Text style={styles.backLink}>← Start over</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
         <Text style={styles.legal}>
           By signing in you agree to our{' '}
@@ -340,6 +384,11 @@ const styles = StyleSheet.create({
   otpTitle: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
   otpInput: { textAlign: 'center', fontSize: 24, letterSpacing: 12, fontWeight: '700', marginTop: 14 },
   otpActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  acctRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 12 },
+  acctAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  acctAvatarText: { color: colors.primary, fontWeight: '800', fontSize: 16 },
+  acctName: { fontSize: 14, fontWeight: '700', color: colors.text },
+  acctSub: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
   superTitle: { fontSize: 15, fontWeight: '700', color: colors.primary },
   legal: { fontSize: 11, color: colors.textLight, textAlign: 'center', marginTop: 16, lineHeight: 16 },

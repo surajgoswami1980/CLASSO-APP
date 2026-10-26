@@ -21,6 +21,7 @@ const ACTIONS = [
   { href: '/(app)/assignments', label: 'Assignments', icon: 'document-text-outline', color: '#EA580C', bg: '#FFEDD5' },
   { href: '/(app)/classes', label: 'My Classes', icon: 'calendar-outline', color: '#2563EB', bg: '#DBEAFE' },
   { href: '/(app)/attendance-my', label: 'My Attendance', icon: 'person-outline', color: '#0D9488', bg: '#CCFBF1' },
+  { href: '/(app)/exam-results', label: 'Results', icon: 'ribbon-outline', color: '#9333EA', bg: '#F3E8FF' },
   { href: '/(app)/events', label: 'Events', icon: 'ticket-outline', color: '#DB2777', bg: '#FCE7F3' },
   { href: '/(app)/library', label: 'Library', icon: 'book-outline', color: '#0891B2', bg: '#CFFAFE' },
   { href: '/(app)/transport', label: 'Transport', icon: 'bus-outline', color: '#D97706', bg: '#FEF3C7' },

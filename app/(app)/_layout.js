@@ -61,17 +61,21 @@ export default function AppLayout() {
       {screen('dashboard', 'Home', 'home-outline', !isTeacher)}
       {screen('teacher', 'Home', 'home-outline', isTeacher)}
 
-      {/* Shared/role tabs */}
+      {/* Shared/role tabs — bottom bar is capped at 5 visible tabs per role.
+          Student:  Home · Attendance · Timetable · Results · Profile
+          Teacher:  Home · Attendance · Results   · Alerts  · Profile
+          Anything else is reached from the dashboard cards (hidden below). */}
       {screen('attendance-my', 'Attendance', 'checkmark-done-outline', true)}
       {screen('timetable', 'Timetable', 'calendar-outline', !isTeacher)}
-      {screen('store', 'Store', 'bag-outline', !isTeacher)}
-      {/* Events for everyone. Results tab for everyone (teacher = whole class, student = own). */}
-      {screen('events', 'Events', 'ticket-outline', true)}
+      {/* Results tab for everyone (teacher = whole class, student = own). */}
       {screen('exam-results', 'Results', 'ribbon-outline', true)}
-      {screen('notifications', 'Alerts', 'notifications-outline', true)}
+      {/* Alerts is a tab only for teachers; students open it from the dashboard. */}
+      {screen('notifications', 'Alerts', 'notifications-outline', isTeacher)}
       {screen('profile', 'Profile', 'person-circle-outline', true)}
 
       {/* Hidden (pushed from dashboards) — never shown in the tab bar */}
+      {screen('store', 'Store', 'bag-outline', false)}
+      {screen('events', 'Events', 'ticket-outline', false)}
       {screen('library', 'Library', 'book-outline', false)}
       {screen('fees', 'Fees', 'card-outline', false)}
       {screen('invoices', 'Invoices', 'receipt-outline', false)}

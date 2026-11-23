@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, FlatList, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, radius, shadows, layout } from '../theme';
 
 // Lightweight dropdown: a tap target that opens a modal list.
 // options: [{ label, value }]
@@ -12,7 +12,14 @@ export default function Picker({ label, value, onChange, options = [], placehold
   return (
     <View style={[{ flex: 1 }, style]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TouchableOpacity style={styles.field} onPress={() => setOpen(true)}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={label ? `${label}, ${selected ? selected.label : placeholder}` : (selected ? selected.label : placeholder)}
+        accessibilityState={{ expanded: open }}
+        style={styles.field}
+        onPress={() => setOpen(true)}
+        activeOpacity={0.78}
+      >
         <Text style={[styles.fieldText, !selected && { color: colors.textLight }]} numberOfLines={1}>
           {selected ? selected.label : placeholder}
         </Text>
@@ -49,13 +56,23 @@ export default function Picker({ label, value, onChange, options = [], placehold
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 12, fontWeight: '600', color: colors.textMuted, marginBottom: 4 },
-  field: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#fff' },
+  label: { fontSize: 12, lineHeight: 17, fontWeight: '700', color: colors.textMuted, marginBottom: 6 },
+  field: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: 14,
+    backgroundColor: colors.card,
+  },
   fieldText: { fontSize: 14, color: colors.text, flex: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 24 },
-  sheet: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 16 },
-  sheetTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 10 },
-  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
+  backdrop: { flex: 1, backgroundColor: 'rgba(6,29,64,0.56)', justifyContent: 'center', padding: 24 },
+  sheet: { backgroundColor: colors.card, borderRadius: radius.xl, padding: 18, ...shadows.raised },
+  sheetTitle: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: colors.navy, marginBottom: 10 },
+  option: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderLight },
   optionText: { fontSize: 14, color: colors.text },
   empty: { fontSize: 13, color: colors.textLight, textAlign: 'center', paddingVertical: 16 },
 });

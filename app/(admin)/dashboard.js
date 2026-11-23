@@ -6,8 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../src/services/api';
 import { AdminHeader, StatCard } from '../../src/components/admin-ui';
-import { Loading } from '../../src/components/ui';
-import { colors, radius } from '../../src/theme';
+import { Loading, FadeInView } from '../../src/components/ui';
+import { colors, radius, shadows } from '../../src/theme';
 
 const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
@@ -61,19 +61,30 @@ export default function AdminDashboard() {
           contentContainerStyle={{ padding: 16, gap: 16 }}
           refreshControl={<RefreshControl refreshing={pendingQ.isRefetching || ordersQ.isRefetching} onRefresh={refetch} />}
         >
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <StatCard label="Pending Fees" value={money(totalPending)} accent={colors.amber} />
-            <StatCard label="Students w/ Dues" value={String(studentsWithDues)} accent={colors.primary} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <StatCard label="Orders to Collect" value={String(toCollect)} accent={colors.red} />
-            <StatCard label="Classes w/ Dues" value={String(pending.length)} accent={colors.purple} />
-          </View>
+          <FadeInView>
+            <View style={styles.statsGrid}>
+              <View style={styles.statsRow}>
+                <StatCard label="Pending Fees" value={money(totalPending)} accent={colors.amber} />
+                <StatCard label="Students w/ Dues" value={String(studentsWithDues)} accent={colors.primary} />
+              </View>
+              <View style={styles.statsRow}>
+                <StatCard label="Orders to Collect" value={String(toCollect)} accent={colors.red} />
+                <StatCard label="Classes w/ Dues" value={String(pending.length)} accent={colors.purple} />
+              </View>
+            </View>
+          </FadeInView>
 
           <Text style={styles.sectionLabel}>Quick Access</Text>
           <View style={styles.grid}>
             {links.map((l) => (
-              <TouchableOpacity key={l.label} style={styles.gridItem} onPress={() => router.push(l.to)}>
+              <TouchableOpacity
+                key={l.label}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${l.label}`}
+                style={styles.gridItem}
+                onPress={() => router.push(l.to)}
+                activeOpacity={0.78}
+              >
                 <View style={[styles.gridIcon, { backgroundColor: l.bg }]}>
                   <Ionicons name={l.icon} size={22} color={l.color} />
                 </View>
@@ -88,12 +99,23 @@ export default function AdminDashboard() {
 }
 
 const styles = StyleSheet.create({
-  sectionLabel: { fontSize: 14, fontWeight: '700', color: colors.text, marginTop: 4 },
+  statsGrid: { gap: 12 },
+  statsRow: { flexDirection: 'row', gap: 12 },
+  sectionLabel: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: colors.navy, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   gridItem: {
-    width: '47%', backgroundColor: '#fff', borderRadius: radius.lg, padding: 16,
-    borderWidth: 1, borderColor: colors.borderLight, alignItems: 'flex-start', gap: 10,
+    width: '48%',
+    minHeight: 126,
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+    ...shadows.card,
   },
-  gridIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  gridLabel: { fontSize: 14, fontWeight: '600', color: colors.text },
+  gridIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  gridLabel: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: colors.text },
 });

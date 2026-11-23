@@ -3,10 +3,9 @@ import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSelector } from 'react-redux';
-import { colors } from '../theme';
+import { colors, shadows, radius, layout } from '../theme';
 import QuiloLogo from './QuiloLogo';
 
-// Matches the web StudentHeader: school identity + optional back + bell.
 export default function ScreenHeader({ title, showBack = true, showBell = true, unreadCount = 0 }) {
   const router = useRouter();
   const school = useSelector((s) => s.auth.school);
@@ -14,42 +13,42 @@ export default function ScreenHeader({ title, showBack = true, showBell = true, 
   const schoolName = school?.name || 'MyClasses';
   const schoolLogo = school?.logo || null;
 
-  // In a Tabs navigator, pushing to a hidden tab screen often leaves no
-  // back-stack entry, so router.back() can land on a blank screen. Guard it:
-  // go back only when there is history, otherwise return to the role's home.
   const handleBack = () => {
     const isTeacher = role === 'teacher' || role === 'incharge' || role === 'staff';
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace(isTeacher ? '/(app)/teacher' : '/(app)/dashboard');
-    }
+    if (router.canGoBack()) router.back();
+    else router.replace(isTeacher ? '/(app)/teacher' : '/(app)/dashboard');
   };
 
   return (
     <View style={styles.header}>
       <View style={styles.left}>
         {showBack ? (
-          <TouchableOpacity onPress={handleBack} style={styles.iconBtn}>
-            <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={handleBack} style={styles.iconBtn} activeOpacity={0.7}>
+            <Ionicons name="arrow-back" size={22} color={colors.navy} />
           </TouchableOpacity>
         ) : (
-          schoolLogo
-            ? <Image source={{ uri: schoolLogo }} style={styles.brandLogo} />
-            : <QuiloLogo size={34} style={styles.brandLogo} />
+          <View style={styles.logoWrap}>
+            {schoolLogo
+              ? <Image source={{ uri: schoolLogo }} style={styles.brandLogo} />
+              : <QuiloLogo size={36} style={styles.brandLogo} />}
+          </View>
         )}
-        <View style={{ flex: 1 }}>
+        <View style={styles.titleWrap}>
           <Text style={styles.title} numberOfLines={1}>{title || schoolName}</Text>
-          {!title ? <Text style={styles.sub} numberOfLines={1}>MyClasses</Text> : null}
+          {!title ? <Text style={styles.sub} numberOfLines={1}>MyClasses school portal</Text> : null}
         </View>
       </View>
       {showBell ? (
-        <TouchableOpacity onPress={() => router.push('/(app)/notifications')} style={styles.iconBtn}>
-          <Ionicons name="notifications-outline" size={22} color={colors.textMuted} />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          onPress={() => router.push('/(app)/notifications')}
+          style={styles.iconBtn}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="notifications-outline" size={22} color={colors.navy} />
           {unreadCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-            </View>
+            <View style={styles.badge}><Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text></View>
           ) : null}
         </TouchableOpacity>
       ) : null}
@@ -59,15 +58,58 @@ export default function ScreenHeader({ title, showBack = true, showBell = true, 
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff',
-    borderBottomWidth: 1, borderBottomColor: colors.borderLight,
+    minHeight: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: 8,
+    backgroundColor: colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+    ...shadows.card,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+    zIndex: 3,
   },
-  left: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  brandLogo: { width: 34, height: 34, borderRadius: 9 },
-  iconBtn: { padding: 6 },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  sub: { fontSize: 12, color: colors.textMuted },
-  badge: { position: 'absolute', top: 2, right: 2, backgroundColor: colors.red, borderRadius: 8, minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  badgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+  left: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  titleWrap: { flex: 1, minWidth: 0 },
+  logoWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  brandLogo: { width: 36, height: 36, borderRadius: 9 },
+  iconBtn: {
+    width: layout.minTouchTarget,
+    height: layout.minTouchTarget,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  title: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: colors.navy },
+  sub: { fontSize: 11, lineHeight: 15, color: colors.textMuted, marginTop: 1 },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    backgroundColor: colors.red,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: colors.white,
+    minWidth: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  badgeText: { color: colors.white, fontSize: 9, fontWeight: '800' },
 });

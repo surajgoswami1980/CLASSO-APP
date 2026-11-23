@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import Toast from 'react-native-toast-message';
 import { store } from '../src/store/store';
 import { loadPersistedAuth } from '../src/store/slices/authSlice';
+import { colors } from '../src/theme';
 
 // Keep the native splash visible until we're ready to show our own.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -55,8 +56,8 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <SafeAreaProvider>
             <Boot>
-              <StatusBar style="dark" />
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F9FAFB' } }}>
+              <StatusBar style="dark" backgroundColor={colors.card} />
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade_from_bottom' }}>
                 <Stack.Screen name="index" />
                 <Stack.Screen name="(auth)" />
                 <Stack.Screen name="(app)" />
@@ -75,7 +76,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   splashContainer: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#2563EB',
+    backgroundColor: colors.navy900,
     zIndex: 9999,
   },
   splashImage: {

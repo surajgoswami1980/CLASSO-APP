@@ -8,10 +8,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import api from '../../src/services/api';
 import ScreenHeader from '../../src/components/ScreenHeader';
-import { Card } from '../../src/components/ui';
+import { Card, FadeInView } from '../../src/components/ui';
 import BannerSlider from '../../src/components/BannerSlider';
 import GradientBanner from '../../src/components/GradientBanner';
-import { colors, radius, gradients } from '../../src/theme';
+import { colors, radius, gradients, shadows } from '../../src/theme';
 
 const QUICK = [
   { href: '/(app)/attendance-my', label: 'Attendance', icon: 'checkmark-done-outline', color: '#16A34A', bg: '#DCFCE7' },
@@ -38,7 +38,7 @@ export default function StudentDashboard() {
     if (isTeacher) router.replace('/(app)/teacher');
   }, [isTeacher]);
 
-  const { data, isLoading, refetch, isRefetching } = useQuery({
+  const { data, refetch, isRefetching } = useQuery({
     queryKey: ['student-dashboard'],
     enabled: !isTeacher,
     queryFn: async () => {
@@ -79,9 +79,9 @@ export default function StudentDashboard() {
         contentContainerStyle={{ padding: 16, gap: 16 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
       >
-        {/* Welcome card */}
-        <GradientBanner colors={gradients.brand} style={styles.welcome}>
-          <View style={{ flexDirection: 'row', padding: 20 }}>
+        <FadeInView>
+          <GradientBanner colors={gradients.brand} style={styles.welcome}>
+            <View style={{ flexDirection: 'row', padding: 20 }}>
             <View style={{ flex: 1 }}>
               <Text style={styles.welcomeHi}>Welcome back 👋</Text>
               <Text style={styles.welcomeName}>{studentName}</Text>
@@ -92,8 +92,9 @@ export default function StudentDashboard() {
               </View>
             </View>
             <View style={styles.avatar}><Text style={styles.avatarText}>{studentName.charAt(0).toUpperCase()}</Text></View>
-          </View>
-        </GradientBanner>
+            </View>
+          </GradientBanner>
+        </FadeInView>
 
         {/* Promo strip */}
         <GradientBanner colors={gradients.promo} style={styles.promo} radius={radius.lg}>
@@ -146,7 +147,14 @@ export default function StudentDashboard() {
           <Text style={styles.sectionLabel}>Quick Access</Text>
           <View style={styles.grid}>
             {QUICK.map((q) => (
-              <TouchableOpacity key={q.label} style={styles.gridItem} onPress={() => router.push(q.href)}>
+              <TouchableOpacity
+                key={q.label}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${q.label}`}
+                style={styles.gridItem}
+                onPress={() => router.push(q.href)}
+                activeOpacity={0.75}
+              >
                 <View style={[styles.gridIcon, { backgroundColor: q.bg }]}>
                   <Ionicons name={q.icon} size={22} color={q.color} />
                 </View>
@@ -220,38 +228,38 @@ function AttBox({ value, label, color, bg }) {
 }
 
 const styles = StyleSheet.create({
-  welcome: { borderRadius: radius.xl },
-  promo: {},
-  promoInner: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
-  promoTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  promoSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 },
-  welcomeHi: { color: '#DBEAFE', fontSize: 13 },
-  welcomeName: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  chip: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
-  chipText: { color: '#fff', fontSize: 11, fontWeight: '600' },
-  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  secHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  secTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  viewAll: { fontSize: 12, color: colors.primary, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.bg, borderRadius: radius.md, padding: 10, marginBottom: 8 },
-  pBadge: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  pBadgeText: { color: colors.primary700, fontWeight: '700', fontSize: 12 },
-  rowTitle: { fontSize: 13, fontWeight: '600', color: colors.text },
-  rowSub: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
-  rowTime: { fontSize: 11, color: colors.textLight },
-  emptyText: { fontSize: 13, color: colors.textLight, textAlign: 'center', paddingVertical: 10 },
-  attRow: { flexDirection: 'row', gap: 10 },
-  attBox: { flex: 1, borderRadius: radius.md, padding: 12, alignItems: 'center' },
-  attValue: { fontSize: 20, fontWeight: '800' },
-  attLabel: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
-  progressTrack: { height: 8, backgroundColor: colors.borderLight, borderRadius: 4, marginTop: 14, overflow: 'hidden' },
+  welcome: { borderRadius: radius.xxl, ...shadows.raised },
+  promo: { ...shadows.card },
+  promoInner: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 18 },
+  promoTitle: { color: colors.white, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  promoSub: { color: 'rgba(255,255,255,0.86)', fontSize: 12, lineHeight: 17, marginTop: 3 },
+  welcomeHi: { color: '#D9EAFF', fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  welcomeName: { color: colors.white, fontSize: 22, lineHeight: 28, fontWeight: '800', marginTop: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  chip: { backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: radius.full, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 10, paddingVertical: 4 },
+  chipText: { color: colors.white, fontSize: 11, fontWeight: '700' },
+  avatar: { width: 56, height: 56, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: colors.white, fontSize: 22, fontWeight: '800' },
+  secHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  secTitle: { fontSize: 15, lineHeight: 20, fontWeight: '800', color: colors.navy },
+  viewAll: { fontSize: 12, color: colors.primary, fontWeight: '700', paddingVertical: 6, paddingLeft: 8 },
+  row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: 11, marginBottom: 8, borderWidth: 1, borderColor: colors.borderLight },
+  pBadge: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  pBadgeText: { color: colors.primary700, fontWeight: '800', fontSize: 12 },
+  rowTitle: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.text },
+  rowSub: { fontSize: 11, lineHeight: 16, color: colors.textMuted, marginTop: 1 },
+  rowTime: { fontSize: 11, color: colors.textLight, fontWeight: '600' },
+  emptyText: { fontSize: 13, color: colors.textLight, textAlign: 'center', paddingVertical: 14 },
+  attRow: { flexDirection: 'row', gap: 8 },
+  attBox: { flex: 1, minHeight: 74, borderRadius: radius.lg, padding: 10, alignItems: 'center', justifyContent: 'center' },
+  attValue: { fontSize: 19, lineHeight: 24, fontWeight: '800' },
+  attLabel: { fontSize: 10, lineHeight: 14, color: colors.textMuted, marginTop: 2, fontWeight: '600' },
+  progressTrack: { height: 7, backgroundColor: colors.borderLight, borderRadius: 4, marginTop: 14, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 4 },
-  sectionLabel: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 10 },
+  sectionLabel: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: colors.navy, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  gridItem: { width: '22%', alignItems: 'center' },
-  gridIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  gridLabel: { fontSize: 11, color: colors.textMuted, textAlign: 'center' },
+  gridItem: { width: '22%', minHeight: 78, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 3 },
+  gridIcon: { width: 50, height: 50, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', marginBottom: 6, borderWidth: 1, borderColor: 'rgba(16,33,59,0.04)' },
+  gridLabel: { fontSize: 11, lineHeight: 15, color: colors.textMuted, textAlign: 'center', fontWeight: '600' },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

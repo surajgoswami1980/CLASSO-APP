@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../services/api';
-import { colors, radius } from '../theme';
+import { colors, radius, shadows } from '../theme';
 
 const W = Dimensions.get('window').width - 32; // card width inside 16px padding
 
@@ -63,7 +63,14 @@ export default function BannerSlider() {
             onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / W))}
           >
             {sliders.map((b) => (
-              <TouchableOpacity key={b.id} activeOpacity={0.9} onPress={() => tap(b)} style={{ width: W }}>
+              <TouchableOpacity
+                key={b.id}
+                accessibilityRole="button"
+                accessibilityLabel={b.title || 'Open announcement'}
+                activeOpacity={0.88}
+                onPress={() => tap(b)}
+                style={{ width: W }}
+              >
                 <Image source={{ uri: b.image_url }} style={styles.img} />
                 {b.title ? (
                   <View style={styles.caption}><Text style={styles.captionText}>{b.title}</Text></View>
@@ -84,8 +91,8 @@ export default function BannerSlider() {
       <Modal visible={popupOpen} transparent animationType="fade" onRequestClose={() => setPopupOpen(false)}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={() => setPopupOpen(false)}>
           <View style={styles.popup} onStartShouldSetResponder={() => true}>
-            <TouchableOpacity style={styles.close} onPress={() => setPopupOpen(false)}>
-              <Ionicons name="close" size={20} color="#fff" />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close announcement" style={styles.close} onPress={() => setPopupOpen(false)}>
+              <Ionicons name="close" size={20} color={colors.white} />
             </TouchableOpacity>
             <TouchableOpacity activeOpacity={0.9} onPress={() => { if (popup) tap(popup); setPopupOpen(false); }}>
               <Image source={{ uri: popup?.image_url }} style={styles.popupImg} />
@@ -106,15 +113,15 @@ export default function BannerSlider() {
 }
 
 const styles = StyleSheet.create({
-  img: { width: W, height: W * 0.42, borderRadius: radius.xl, backgroundColor: colors.borderLight },
-  caption: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, padding: 12 },
-  captionText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  img: { width: W, height: W * 0.42, borderRadius: radius.xl, backgroundColor: colors.borderLight, ...shadows.card },
+  caption: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(6,29,64,0.72)', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, paddingHorizontal: 14, paddingVertical: 12 },
+  captionText: { color: colors.white, fontWeight: '700', fontSize: 14, lineHeight: 19 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 8 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
   dotActive: { width: 18, backgroundColor: colors.primary },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  popup: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: radius.xl, overflow: 'hidden' },
-  close: { position: 'absolute', right: 10, top: 10, zIndex: 10, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 16, padding: 6 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(6,29,64,0.64)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  popup: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: radius.xxl, overflow: 'hidden', ...shadows.raised },
+  close: { position: 'absolute', right: 10, top: 10, zIndex: 10, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(6,29,64,0.72)', borderRadius: 20 },
   popupImg: { width: '100%', height: 220, backgroundColor: colors.borderLight },
   popupTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   popupLink: { fontSize: 13, color: colors.primary, marginTop: 4 },

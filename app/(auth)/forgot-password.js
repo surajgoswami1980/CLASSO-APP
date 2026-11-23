@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { Link } from 'expo-router';
 import Toast from 'react-native-toast-message';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../src/services/api';
-import { colors, radius } from '../../src/theme';
-import { PrimaryButton } from '../../src/components/ui';
+import { colors, radius, shadows, typography } from '../../src/theme';
+import { PrimaryButton, FadeInView } from '../../src/components/ui';
+import AuthShell from '../../src/components/AuthShell';
+import QuiloLogo from '../../src/components/QuiloLogo';
 
 export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
@@ -29,8 +31,13 @@ export default function ForgotPassword() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={styles.card}>
+    <AuthShell>
+      <FadeInView>
+        <View style={styles.brand}>
+          <View style={styles.logoWrap}><QuiloLogo size={54} /></View>
+          <Text style={styles.eyebrow}>ACCOUNT RECOVERY</Text>
+        </View>
+        <View style={styles.card}>
         {sent ? (
           <View style={{ alignItems: 'center' }}>
             <Ionicons name="mail-outline" size={44} color={colors.green} />
@@ -60,17 +67,20 @@ export default function ForgotPassword() {
             <Link href="/(auth)/login" style={styles.link}>← Back to Sign In</Link>
           </>
         )}
-      </View>
-    </ScrollView>
+        </View>
+      </FadeInView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: 20, backgroundColor: colors.bg },
-  card: { backgroundColor: '#fff', borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: 24 },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  sub: { fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 6, marginBottom: 10 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6, marginTop: 10 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text },
-  link: { color: colors.primary, fontSize: 13, textAlign: 'center', marginTop: 16 },
+  brand: { alignItems: 'center', marginBottom: 20 },
+  logoWrap: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderLight, ...shadows.card },
+  eyebrow: { marginTop: 12, fontSize: 10, lineHeight: 14, letterSpacing: 1.5, fontWeight: '800', color: colors.primary },
+  card: { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.borderLight, padding: 24, ...shadows.raised },
+  title: { ...typography.title, color: colors.navy, textAlign: 'center' },
+  sub: { ...typography.bodySmall, color: colors.textMuted, textAlign: 'center', marginTop: 7, marginBottom: 12 },
+  label: { fontSize: 12, lineHeight: 17, fontWeight: '700', color: colors.textMuted, marginBottom: 7, marginTop: 12 },
+  input: { minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 15, paddingVertical: 12, fontSize: 15, color: colors.text, backgroundColor: colors.surfaceMuted },
+  link: { color: colors.primary, fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 18 },
 });

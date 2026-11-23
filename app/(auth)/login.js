@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView, ImageBackground,
 } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { useDispatch } from 'react-redux';
@@ -10,8 +9,9 @@ import { Ionicons } from '@expo/vector-icons';
 import api from '../../src/services/api';
 import { setCredentials } from '../../src/store/slices/authSlice';
 import { registerPushToken } from '../../src/services/push';
-import { colors, radius } from '../../src/theme';
-import { PrimaryButton } from '../../src/components/ui';
+import { colors, radius, shadows, typography, layout } from '../../src/theme';
+import { PrimaryButton, FadeInView } from '../../src/components/ui';
+import AuthShell from '../../src/components/AuthShell';
 import QuiloLogo from '../../src/components/QuiloLogo';
 import * as WebBrowser from 'expo-web-browser';
 import { websiteUrl } from '../../src/config';
@@ -163,11 +163,8 @@ export default function Login() {
   };
 
   return (
-    <ImageBackground source={require('../../assets/background.png')} resizeMode="cover" style={{ flex: 1 }}>
-      {/* Soft white veil so the form stays readable over the artwork. */}
-      <View style={styles.veil} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <AuthShell>
+      <FadeInView>
         {schoolInfo ? (
           <View style={styles.brand}>
             <View style={styles.logo}><Text style={styles.logoText}>{schoolInfo.name?.[0]}</Text></View>
@@ -352,45 +349,80 @@ export default function Login() {
           {' '}and{' '}
           <Text style={styles.legalLink} onPress={() => WebBrowser.openBrowserAsync(`${websiteUrl}/privacy`).catch(() => {})}>Privacy Policy</Text>.
         </Text>
-      </ScrollView>
-      </KeyboardAvoidingView>
-    </ImageBackground>
+      </FadeInView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  veil: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(244,248,254,0.82)' },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 20 },
-  brand: { alignItems: 'center', marginBottom: 20 },
-  logo: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  logoPlain: { marginBottom: 8 },
-  logoText: { color: '#fff', fontSize: 24, fontWeight: '800' },
-  title: { fontSize: 24, fontWeight: '800', color: colors.text },
-  schoolName: { fontSize: 18, fontWeight: '700', color: colors.text },
-  sub: { fontSize: 13, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
-  card: { backgroundColor: '#fff', borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: 22 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, marginBottom: 4, backgroundColor: '#fff' },
-  code: { textAlign: 'center', letterSpacing: 4, fontWeight: '700' },
+  brand: { alignItems: 'center', marginBottom: 24 },
+  logo: {
+    width: 68,
+    height: 68,
+    borderRadius: 24,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    ...shadows.card,
+  },
+  logoPlain: {
+    width: 80,
+    height: 80,
+    borderRadius: 26,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.card,
+  },
+  logoText: { color: colors.white, fontSize: 27, fontWeight: '800' },
+  title: { ...typography.heading, color: colors.navy },
+  schoolName: { fontSize: 21, lineHeight: 27, fontWeight: '800', color: colors.navy },
+  sub: { ...typography.bodySmall, color: colors.textMuted, marginTop: 3, textAlign: 'center' },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    padding: 22,
+    ...shadows.raised,
+  },
+  label: { fontSize: 12, lineHeight: 17, fontWeight: '700', color: colors.textMuted, marginBottom: 7 },
+  input: {
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: colors.text,
+    marginBottom: 4,
+    backgroundColor: colors.surfaceMuted,
+  },
+  code: { textAlign: 'center', letterSpacing: 4, fontWeight: '800', color: colors.navy },
   pwdRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  eye: { padding: 8 },
-  forgot: { color: colors.primary, fontSize: 12, marginTop: 8, textAlign: 'right' },
-  backLink: { color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: 14 },
-  toggle: { flexDirection: 'row', backgroundColor: colors.borderLight, borderRadius: radius.lg, padding: 4, marginBottom: 14 },
-  toggleBtn: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: radius.md },
-  toggleActive: { backgroundColor: '#fff' },
-  toggleText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  eye: { width: layout.minTouchTarget, height: layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+  forgot: { color: colors.primary, fontSize: 12, fontWeight: '700', marginTop: 10, textAlign: 'right' },
+  backLink: { color: colors.textMuted, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 16 },
+  toggle: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: 4, marginBottom: 16, borderWidth: 1, borderColor: colors.borderLight },
+  toggleBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  toggleActive: { backgroundColor: colors.card, ...shadows.card },
+  toggleText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
   toggleTextActive: { color: colors.primary },
-  otpTitle: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  otpInput: { textAlign: 'center', fontSize: 24, letterSpacing: 12, fontWeight: '700', marginTop: 14 },
+  otpTitle: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: colors.navy, textAlign: 'center' },
+  otpInput: { textAlign: 'center', fontSize: 24, letterSpacing: 12, fontWeight: '800', marginTop: 16 },
   otpActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  acctRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 12 },
-  acctAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  acctRow: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 12, backgroundColor: colors.surfaceMuted },
+  acctAvatar: { width: 42, height: 42, borderRadius: 15, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   acctAvatarText: { color: colors.primary, fontWeight: '800', fontSize: 16 },
   acctName: { fontSize: 14, fontWeight: '700', color: colors.text },
-  acctSub: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14 },
-  superTitle: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  legal: { fontSize: 11, color: colors.textLight, textAlign: 'center', marginTop: 16, lineHeight: 16 },
-  legalLink: { color: colors.primary, fontWeight: '600' },
+  acctSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 18 },
+  superTitle: { fontSize: 16, fontWeight: '800', color: colors.navy },
+  legal: { fontSize: 11, color: colors.textLight, textAlign: 'center', marginTop: 18, lineHeight: 16, paddingHorizontal: 10 },
+  legalLink: { color: colors.primary, fontWeight: '700' },
 });

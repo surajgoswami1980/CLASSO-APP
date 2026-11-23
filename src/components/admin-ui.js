@@ -1,15 +1,16 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, radius, gradients } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, radius, gradients, shadows } from '../theme';
 import GradientBanner from './GradientBanner';
 
-// Branded gradient header used across the admin screens for a cohesive look.
-// Uses the SVG GradientBanner so no native gradient module is needed (Expo Go-safe).
 export function AdminHeader({ title, subtitle, right }) {
+  const insets = useSafeAreaInsets();
   return (
     <GradientBanner colors={gradients.brandDeep} radius={0} style={styles.headerWrap}>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+        <View style={styles.heading}>
+          <Text style={styles.eyebrow}>ADMIN PORTAL</Text>
           <Text style={styles.hTitle} numberOfLines={1}>{title}</Text>
           {subtitle ? <Text style={styles.hSub} numberOfLines={1}>{subtitle}</Text> : null}
         </View>
@@ -19,39 +20,52 @@ export function AdminHeader({ title, subtitle, right }) {
   );
 }
 
-// Soft stat card with an accent bar.
 export function StatCard({ label, value, accent = colors.primary }) {
   return (
     <View style={styles.stat}>
-      <View style={[styles.statBar, { backgroundColor: accent }]} />
-      <Text style={[styles.statValue, { color: accent }]} numberOfLines={1}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <View style={[styles.statAccent, { backgroundColor: accent }]} />
+      <View style={[styles.statIcon, { backgroundColor: `${accent}18` }]}>
+        <View style={[styles.statDot, { backgroundColor: accent }]} />
+      </View>
+      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={styles.statLabel} numberOfLines={2}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  headerWrap: { borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden' },
+  headerWrap: {
+    borderBottomLeftRadius: radius.xxl,
+    borderBottomRightRadius: radius.xxl,
+    overflow: 'hidden',
+    ...shadows.raised,
+  },
   header: {
-    paddingTop: 52,
-    paddingBottom: 20,
+    paddingBottom: 24,
     paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 126,
   },
-  hTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
-  hSub: { color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 2 },
+  heading: { flex: 1, minWidth: 0 },
+  eyebrow: { color: '#9FD8FF', fontSize: 10, lineHeight: 14, letterSpacing: 1.4, fontWeight: '800', marginBottom: 5 },
+  hTitle: { color: colors.white, fontSize: 23, lineHeight: 29, fontWeight: '800' },
+  hSub: { color: 'rgba(255,255,255,0.82)', fontSize: 13, lineHeight: 18, marginTop: 3 },
   stat: {
     flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: radius.lg,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    minHeight: 138,
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: colors.borderLight,
     overflow: 'hidden',
+    ...shadows.card,
   },
-  statBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
-  statValue: { fontSize: 20, fontWeight: '800' },
-  statLabel: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  statAccent: { position: 'absolute', left: 0, right: 0, top: 0, height: 4 },
+  statIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  statDot: { width: 9, height: 9, borderRadius: 5 },
+  statValue: { color: colors.navy, fontSize: 20, lineHeight: 25, fontWeight: '800' },
+  statLabel: { fontSize: 12, lineHeight: 17, color: colors.textMuted, marginTop: 3 },
 });

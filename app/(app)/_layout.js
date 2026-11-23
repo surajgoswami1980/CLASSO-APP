@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../src/theme';
+import { colors, shadows } from '../../src/theme';
 
 // One tab navigator, but the set of VISIBLE tabs differs by role. To avoid
 // the role-based "flash" (student tabs briefly appearing for a teacher and
@@ -31,7 +31,11 @@ export default function AppLayout() {
         title,
         href: visible ? (href || `/(app)/${name}`) : null,
         tabBarItemStyle: visible ? undefined : { display: 'none' },
-        tabBarIcon: ({ color, size }) => <Ionicons name={icon} size={size} color={color} />,
+        tabBarIcon: ({ color, focused }) => (
+          <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
+            <Ionicons name={icon} size={21} color={color} />
+          </View>
+        ),
       }}
     />
   );
@@ -53,8 +57,10 @@ export default function AppLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textLight,
-        tabBarStyle: { height: 60, paddingBottom: 8, paddingTop: 6 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: styles.tabBar,
+        tabBarItemStyle: styles.tabItem,
+        tabBarLabelStyle: styles.tabLabel,
       }}
     >
       {/* Home — student vs teacher dashboard */}
@@ -88,3 +94,29 @@ export default function AppLayout() {
     </Tabs>
   );
 }
+
+
+const styles = StyleSheet.create({
+  tabBar: {
+    height: 72,
+    paddingTop: 7,
+    paddingBottom: 9,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderLight,
+    ...shadows.raised,
+    shadowOffset: { width: 0, height: -5 },
+    shadowOpacity: 0.08,
+    elevation: 12,
+  },
+  tabItem: { paddingHorizontal: 2 },
+  tabLabel: { fontSize: 10, lineHeight: 14, fontWeight: '700', marginTop: 1 },
+  tabIcon: {
+    width: 38,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabIconActive: { backgroundColor: colors.primaryLight },
+});

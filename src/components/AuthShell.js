@@ -13,7 +13,7 @@ import { colors, layout } from '../theme';
 export default function AuthShell({ children, contentStyle }) {
   return (
     <ImageBackground
-      source={require('../../assets/background.png')}
+      source={require('../../assets/background.jpg')}
       resizeMode="cover"
       style={styles.background}
       accessibilityIgnoresInvertColors

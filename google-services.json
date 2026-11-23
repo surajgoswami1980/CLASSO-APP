@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "808710782185",
-    "project_id": "quilo-dcea4",
-    "storage_bucket": "quilo-dcea4.firebasestorage.app"
+    "project_number": "179182038000",
+    "project_id": "my-classes-9959d",
+    "storage_bucket": "my-classes-9959d.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:808710782185:android:0d3f36690569f06b6ac478",
+        "mobilesdk_app_id": "1:179182038000:android:46e954ed9c5bf10401cb35",
         "android_client_info": {
-          "package_name": "com.quilo.schoolerp"
+          "package_name": "com.myclasses.schoolerp"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDrLa6lcB5rXBXEnqe-aFg5AznzhN5W9u0"
+          "current_key": "AIzaSyC8YSshustNmCV3F41oHnNJjw1amJ7a8A8"
         }
       ],
       "services": {

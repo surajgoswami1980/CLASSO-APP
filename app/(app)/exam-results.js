@@ -147,7 +147,7 @@ export default function ExamResults() {
                   <Text style={styles.sExam}>{report.exam.name}</Text>
                   <Text style={styles.sPct}>{report.summary.percentage}%</Text>
                 </View>
-                <View style={[styles.resultBadge, { backgroundColor: report.summary.result === 'PASS' ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)' }]}>
+                <View style={[styles.resultBadge, { backgroundColor: report.summary.result === 'PASS' ? 'rgba(34,197,94,0.2)' : report.summary.result === 'PENDING' ? 'rgba(245,158,11,0.25)' : 'rgba(239,68,68,0.2)' }]}>
                   <Text style={{ color: '#fff', fontWeight: '800' }}>{report.summary.result}</Text>
                 </View>
               </View>
@@ -173,9 +173,9 @@ export default function ExamResults() {
                       <Text style={styles.subjName}>{sub.subject_name}</Text>
                       <Text style={styles.subjMeta}>Max: {sub.max_marks} · Pass: {sub.passing_marks || 33}</Text>
                     </View>
-                    <Text style={styles.subjMarks}>{sub.marks_obtained ?? '-'}</Text>
+                    <Text style={styles.subjMarks}>{sub.is_absent ? 'AB' : (sub.marks_obtained ?? '-')}</Text>
                     <View style={[styles.gradeBadge, { backgroundColor: gc.bg }]}><Text style={{ color: gc.color, fontSize: 11, fontWeight: '700' }}>{sub.grade}</Text></View>
-                    <Ionicons name={sub.passed ? 'checkmark' : 'close'} size={16} color={sub.passed ? colors.green : colors.red} />
+                    <Ionicons name={sub.marks_obtained === null && !sub.is_absent ? 'remove' : sub.passed ? 'checkmark' : 'close'} size={16} color={sub.marks_obtained === null && !sub.is_absent ? colors.textLight : sub.passed ? colors.green : colors.red} />
                   </View>
                 );
               })}

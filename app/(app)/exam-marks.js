@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TextInput, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import api from '../../src/services/api';
@@ -21,6 +21,7 @@ export default function ExamMarks() {
   const [subjects, setSubjects] = useState([]);
   const [students, setStudents] = useState([]);
   const [marks, setMarks] = useState({});
+  const [absent, setAbsent] = useState({});
   const [exam, setExam] = useState('');
   const [cls, setCls] = useState('');
   const [sec, setSec] = useState('');
@@ -33,8 +34,14 @@ export default function ExamMarks() {
     api.get('/exam/list').then((r) => setExams(r.data.data || [])).catch(() => {});
     api.get('/school/classes').then((r) => setClasses(r.data.data || [])).catch(() => {});
   }, []);
-  useEffect(() => { if (cls) { setSec(''); api.get(`/school/sections?class_id=${cls}`).then((r) => setSections(r.data.data || [])).catch(() => {}); } }, [cls]);
   useEffect(() => {
+    if (cls) {
+      setSec(''); setSections([]);
+      api.get(`/school/sections?class_id=${cls}`).then((r) => setSections(r.data.data || [])).catch(() => {});
+    }
+  }, [cls]);
+  useEffect(() => {
+    setSubject(''); setSubjects([]); setStudents([]);
     if (exam && cls) api.get(`/exam/subjects?exam_id=${exam}&class_id=${cls}`).then((r) => setSubjects(r.data.data || [])).catch(() => {});
   }, [exam, cls]);
   useEffect(() => {
@@ -44,9 +51,12 @@ export default function ExamMarks() {
       .then((r) => {
         const d = r.data.data;
         setStudents(d.students || []);
-        const e = {};
-        (d.students || []).forEach((s) => { if (s.marks_obtained !== null && s.marks_obtained !== undefined) e[s.student_id] = String(s.marks_obtained); });
-        setMarks(e);
+        const e = {}; const a = {};
+        (d.students || []).forEach((s) => {
+          if (s.is_absent) a[s.student_id] = true;
+          else if (s.marks_obtained !== null && s.marks_obtained !== undefined) e[s.student_id] = String(Number(s.marks_obtained));
+        });
+        setMarks(e); setAbsent(a);
       })
       .catch(() => Toast.show({ type: 'error', text1: 'Failed to load' }))
       .finally(() => setLoading(false));
@@ -55,21 +65,28 @@ export default function ExamMarks() {
   const setMark = (id, v) => {
     if (v === '' || (!isNaN(v) && Number(v) >= 0 && Number(v) <= maxMarks)) setMarks({ ...marks, [id]: v });
   };
+  const toggleAbsent = (id) => setAbsent({ ...absent, [id]: !absent[id] });
+
+  const filledCount = students.filter((s) => absent[s.student_id] || (marks[s.student_id] ?? '') !== '').length;
 
   const submit = async () => {
-    const filled = Object.entries(marks).filter(([, v]) => v !== '');
-    if (!filled.length) return Toast.show({ type: 'error', text1: 'Enter at least one mark' });
+    const rows = students
+      .filter((s) => absent[s.student_id] || (marks[s.student_id] ?? '') !== '')
+      .map((s) => absent[s.student_id]
+        ? { student_id: s.student_id, is_absent: true }
+        : { student_id: s.student_id, marks_obtained: Number(marks[s.student_id]) });
+    if (!rows.length) return Toast.show({ type: 'error', text1: 'Enter at least one mark' });
     setSubmitting(true);
     try {
-      await api.post('/exam/marks/enter', {
-        exam_id: parseInt(exam), exam_subject_id: parseInt(subject), max_marks: maxMarks,
-        marks: filled.map(([student_id, value]) => ({ student_id: parseInt(student_id), marks_obtained: Number(value) })),
-      });
-      Toast.show({ type: 'success', text1: `Marks saved for ${filled.length} students` });
+      await api.post('/exam/marks/enter', { exam_id: parseInt(exam), exam_subject_id: parseInt(subject), marks: rows });
+      Toast.show({ type: 'success', text1: `Marks saved for ${rows.length} students` });
     } catch (err) {
-      Toast.show({ type: 'error', text1: err.response?.data?.message || 'Failed to save' });
+      const m = err.response?.data?.message;
+      Toast.show({ type: 'error', text1: Array.isArray(m) ? m[0] : (m || 'Failed to save') });
     } finally { setSubmitting(false); }
   };
+
+  const noSubjects = exam && cls && subjects.length === 0;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -82,32 +99,45 @@ export default function ExamMarks() {
         <Picker label="Section" value={sec} onChange={setSec} options={sections.map((s) => ({ label: s.name, value: String(s.id) }))} placeholder="Section" />
         <Picker
           label="Subject" value={subject}
-          onChange={(v) => { setSubject(v); const s = subjects.find((x) => String(x.id) === String(v)); if (s) setMaxMarks(s.max_marks || 100); }}
-          options={subjects.map((s) => ({ label: `${s.subject_name} (${s.max_marks})`, value: String(s.id) }))}
+          onChange={(v) => { setSubject(v); const s = subjects.find((x) => String(x.id) === String(v)); if (s) setMaxMarks(Number(s.max_marks) || 100); }}
+          options={subjects.map((s) => ({ label: `${s.subject_name} (${Number(s.max_marks)})`, value: String(s.id) }))}
           placeholder="Subject"
         />
       </View>
 
-      {loading ? <Loading /> : students.length === 0 ? (
+      {loading ? <Loading /> : noSubjects ? (
+        <View style={styles.empty}><Text style={styles.emptyText}>No subjects are set for this class in this exam. Ask the school admin to choose them first.</Text></View>
+      ) : students.length === 0 ? (
         <View style={styles.empty}><Text style={styles.emptyText}>Select exam, class, section & subject</Text></View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 6 }}>
-          <Text style={styles.maxLabel}>Max Marks: {maxMarks} · Filled: {Object.values(marks).filter((v) => v !== '').length}/{students.length}</Text>
+          <Text style={styles.maxLabel}>Max Marks: {maxMarks} · Filled: {filledCount}/{students.length}</Text>
           {students.map((s) => {
+            const isAbs = !!absent[s.student_id];
             const v = marks[s.student_id] || '';
-            const g = v !== '' ? grade((Number(v) / maxMarks) * 100) : '-';
+            const g = isAbs ? 'AB' : v !== '' ? grade((Number(v) / maxMarks) * 100) : '-';
             return (
-              <View key={s.student_id} style={styles.markRow}>
+              <View key={s.student_id} style={[styles.markRow, isAbs && { opacity: 0.7 }]}>
                 <Text style={styles.roll}>{s.roll_number || '#'}</Text>
                 <Text style={styles.name} numberOfLines={1}>{s.name}</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, isAbs && { backgroundColor: colors.borderLight }]}
                   keyboardType="numeric"
-                  value={v}
+                  editable={!isAbs}
+                  value={isAbs ? '' : v}
                   placeholder="—"
                   placeholderTextColor={colors.textLight}
                   onChangeText={(t) => setMark(s.student_id, t)}
                 />
+                <TouchableOpacity
+                  onPress={() => toggleAbsent(s.student_id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isAbs }}
+                  accessibilityLabel={`${s.name} absent`}
+                  style={[styles.absBtn, isAbs && { backgroundColor: colors.redBg, borderColor: colors.red }]}
+                >
+                  <Text style={[styles.absText, isAbs && { color: colors.red }]}>AB</Text>
+                </TouchableOpacity>
                 <Text style={styles.grade}>{g}</Text>
               </View>
             );
@@ -121,12 +151,14 @@ export default function ExamMarks() {
 
 const styles = StyleSheet.create({
   filters: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 8 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { color: colors.textLight, fontSize: 13 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  emptyText: { color: colors.textLight, fontSize: 13, textAlign: 'center', lineHeight: 19 },
   maxLabel: { fontSize: 12, color: colors.textMuted, marginBottom: 6 },
-  markRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderLight, paddingHorizontal: 12, paddingVertical: 8 },
+  markRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderLight, paddingHorizontal: 12, paddingVertical: 8 },
   roll: { width: 28, fontSize: 12, color: colors.textMuted },
   name: { flex: 1, fontSize: 13, fontWeight: '500', color: colors.text },
-  input: { width: 64, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingVertical: 6, textAlign: 'center', fontSize: 14, color: colors.text },
+  input: { width: 60, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingVertical: 6, textAlign: 'center', fontSize: 14, color: colors.text },
+  absBtn: { minWidth: 34, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm },
+  absText: { fontSize: 11, fontWeight: '800', color: colors.textMuted },
   grade: { width: 28, textAlign: 'center', fontSize: 13, fontWeight: '700', color: colors.textMuted },
 });

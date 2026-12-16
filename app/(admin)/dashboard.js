@@ -47,6 +47,7 @@ export default function AdminDashboard() {
       : []),
     { label: 'Pending Fees', icon: 'cash-outline', color: '#D97706', bg: '#FEF3C7', to: '/(admin)/fees' },
     { label: 'Students', icon: 'people-outline', color: '#2563EB', bg: '#DBEAFE', to: '/(admin)/students' },
+    { label: 'Staff Attendance', icon: 'clipboard-outline', color: '#0D9488', bg: '#CCFBF1', to: '/(admin)/staff-attendance' },
     { label: 'Store Orders', icon: 'bag-handle-outline', color: '#E11D48', bg: '#FFE4E6', to: '/(admin)/store-orders' },
     { label: 'Profile', icon: 'person-circle-outline', color: '#7C3AED', bg: '#F3E8FF', to: '/(admin)/profile' },
   ];

@@ -3,7 +3,8 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, shadows } from '../../src/theme';
+import { colors } from '../../src/theme';
+import { useFloatingTabBar } from '../../src/components/floatingTabBar';
 
 // One tab navigator, but the set of VISIBLE tabs differs by role. To avoid
 // the role-based "flash" (student tabs briefly appearing for a teacher and
@@ -14,6 +15,7 @@ import { colors, shadows } from '../../src/theme';
 //      same mounted screens (which is what caused the flash).
 export default function AppLayout() {
   const router = useRouter();
+  const floating = useFloatingTabBar();
   const { hydrated, isAuthenticated, user } = useSelector((s) => s.auth);
 
   useEffect(() => {
@@ -58,7 +60,8 @@ export default function AppLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textLight,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: floating.tabBarStyle,
+        sceneStyle: { paddingBottom: floating.contentInset, backgroundColor: colors.bg },
         tabBarItemStyle: styles.tabItem,
         tabBarLabelStyle: styles.tabLabel,
       }}
@@ -97,18 +100,6 @@ export default function AppLayout() {
 
 
 const styles = StyleSheet.create({
-  tabBar: {
-    height: 72,
-    paddingTop: 7,
-    paddingBottom: 9,
-    backgroundColor: colors.card,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
-    ...shadows.raised,
-    shadowOffset: { width: 0, height: -5 },
-    shadowOpacity: 0.08,
-    elevation: 12,
-  },
   tabItem: { paddingHorizontal: 2 },
   tabLabel: { fontSize: 10, lineHeight: 14, fontWeight: '700', marginTop: 1 },
   tabIcon: {

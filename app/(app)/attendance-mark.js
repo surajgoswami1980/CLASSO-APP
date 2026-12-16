@@ -28,19 +28,35 @@ export default function MarkAttendance() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [marked, setMarked] = useState(false);
+  const [mode, setMode] = useState('daily');
+  const [subjects, setSubjects] = useState([]);
+  const [subject, setSubject] = useState('');
+  const [classesLoaded, setClassesLoaded] = useState(false);
+  const lecture = mode === 'subject';
 
   useEffect(() => {
-    api.get('/school/classes').then((r) => setClasses(r.data.data || [])).catch(() => {});
+    api.get('/school/classes').then((r) => setClasses(r.data.data || [])).catch(() => {}).finally(() => setClassesLoaded(true));
+    api.get('/attendance/mode').then((r) => setMode(r.data?.data?.mode === 'subject' ? 'subject' : 'daily')).catch(() => {});
   }, []);
   useEffect(() => {
     if (!cls) return;
-    setSec(''); setStudents([]);
+    setSec(''); setStudents([]); setSubject(''); setSubjects([]);
     api.get(`/school/sections?class_id=${cls}`).then((r) => setSections(r.data.data || [])).catch(() => {});
   }, [cls]);
   useEffect(() => {
+    setSubject(''); setSubjects([]);
+    if (!sec || !lecture) return;
+    api.get(`/attendance/lecture/subjects?class_id=${cls}&section_id=${sec}`)
+      .then((r) => setSubjects(r.data.data || [])).catch(() => setSubjects([]));
+  }, [cls, sec, lecture]);
+  useEffect(() => {
     if (!cls || !sec) return;
+    if (lecture && !subject) { setStudents([]); return; }
     setLoading(true);
-    api.get(`/attendance/student/get?class_id=${cls}&section_id=${sec}&date=${date}`)
+    const url = lecture
+      ? `/attendance/lecture/get?class_id=${cls}&section_id=${sec}&subject_id=${subject}&date=${date}`
+      : `/attendance/student/get?class_id=${cls}&section_id=${sec}&date=${date}`;
+    api.get(url)
       .then((r) => {
         const d = r.data.data;
         setStudents(d.students || []);
@@ -51,7 +67,7 @@ export default function MarkAttendance() {
       })
       .catch(() => Toast.show({ type: 'error', text1: 'Failed to load students' }))
       .finally(() => setLoading(false));
-  }, [cls, sec, date]);
+  }, [cls, sec, date, subject, lecture]);
 
   const toggle = (id) => {
     const cur = att[id] || 'present';
@@ -64,8 +80,9 @@ export default function MarkAttendance() {
   const submit = async () => {
     setSubmitting(true);
     try {
-      await api.post('/attendance/student/mark', {
+      await api.post(lecture ? '/attendance/lecture/mark' : '/attendance/student/mark', {
         class_id: parseInt(cls), section_id: parseInt(sec), date,
+        ...(lecture ? { subject_id: parseInt(subject) } : {}),
         attendance: Object.entries(att).map(([student_id, status]) => ({ student_id: parseInt(student_id), status })),
       });
       Toast.show({ type: 'success', text1: 'Attendance saved!' });
@@ -88,10 +105,15 @@ export default function MarkAttendance() {
         <Picker label="Class" value={cls} onChange={setCls} options={classes.map((c) => ({ label: c.name, value: String(c.id) }))} placeholder="Class" />
         <Picker label="Section" value={sec} onChange={setSec} options={sections.map((s) => ({ label: s.name, value: String(s.id) }))} placeholder="Section" />
       </View>
+      {lecture ? (
+        <View style={styles.filters}>
+          <Picker label="Subject" value={subject} onChange={setSubject} options={subjects.map((s) => ({ label: s.name, value: String(s.id) }))} placeholder="Subject (this lecture)" />
+        </View>
+      ) : null}
       <Text style={styles.dateText}>Date: {date}{marked ? '  ·  Already marked' : ''}</Text>
 
       {loading ? <Loading /> : students.length === 0 ? (
-        <View style={styles.empty}><Text style={styles.emptyText}>Select class and section to load students</Text></View>
+        <View style={styles.empty}><Text style={styles.emptyText}>{classesLoaded && classes.length === 0 ? 'No classes are assigned to you yet. Please ask the admin to assign your classes.' : lecture ? 'Select class, section and subject to load students' : 'Select class and section to load students'}</Text></View>
       ) : (
         <>
           <View style={styles.quickRow}>

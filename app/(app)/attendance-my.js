@@ -20,7 +20,59 @@ const HOLIDAY_BG = '#FFE4E6';
 const STAFF_ROLES = ['teacher', 'incharge', 'staff', 'sub_admin', 'school_admin'];
 const METHOD = { manual: 'Marked by admin', app: 'App', geo: 'Location', face: 'Face', face_geo: 'Face + location', biometric: 'Fingerprint' };
 
+// Colleges: attendance is per lecture, so students see a per-subject breakdown.
+function LectureAttendance() {
+  const [month, setMonth] = useState(new Date());
+  const m = format(month, 'M');
+  const y = format(month, 'yyyy');
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['attendance-lecture', m, y],
+    queryFn: async () => (await api.get(`/attendance/student/lecture-summary?month=${m}&year=${y}`)).data?.data,
+  });
+  const subjects = data?.subjects || [];
+  const pct = data?.summary?.percentage || 0;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <ScreenHeader title="My Attendance" />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <TouchableOpacity onPress={() => setMonth(subMonths(month, 1))}><Ionicons name="chevron-back" size={22} color={colors.text} /></TouchableOpacity>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{format(month, 'MMMM yyyy')}</Text>
+          <TouchableOpacity onPress={() => setMonth(addMonths(month, 1))}><Ionicons name="chevron-forward" size={22} color={colors.text} /></TouchableOpacity>
+        </View>
+        {isLoading ? <Loading /> : error ? <ErrorState onRetry={refetch} /> : (
+          <>
+            <Card><Text style={{ fontSize: 28, fontWeight: '800', color: pct >= 75 ? colors.green : colors.red }}>{pct}%</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 12 }}>Overall lecture attendance ({data?.summary?.attended || 0} of {data?.summary?.held || 0} lectures)</Text></Card>
+            {subjects.length === 0 ? <Text style={{ color: colors.textLight, textAlign: 'center', marginTop: 24 }}>No lectures recorded this month.</Text> : subjects.map((s) => (
+              <Card key={s.subject_id}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ fontWeight: '700', color: colors.text }}>{s.subject_name}</Text>
+                  <Text style={{ fontWeight: '800', color: s.percentage >= 75 ? colors.green : colors.red }}>{s.percentage}%</Text>
+                </View>
+                <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{s.attended} attended of {s.held} lectures</Text>
+              </Card>
+            ))}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 export default function MyAttendance() {
+  const { user } = useSelector((s) => s.auth);
+  const isStudentSide = ['student', 'parent'].includes(user?.role);
+  const { data: mode } = useQuery({
+    queryKey: ['attendance-mode'],
+    enabled: isStudentSide,
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => (await api.get('/attendance/mode')).data?.data?.mode,
+  });
+  return isStudentSide && mode === 'subject' ? <LectureAttendance /> : <DailyAttendance />;
+}
+
+function DailyAttendance() {
   const router = useRouter();
   const { user } = useSelector((s) => s.auth);
   const isStaff = STAFF_ROLES.includes(user?.role);
